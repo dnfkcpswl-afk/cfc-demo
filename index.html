@@ -1034,22 +1034,26 @@ function render(srcCanvas, prof, p){
     }
   }
 
-  // 비네팅
+  // 비네팅 (cos⁴ × 기계식 감광) — r² 전용 LUT로 삼각함수를 픽셀 밖으로 뺐다
   const halfDiag = Math.hypot(prof.frameW, prof.frameH)/2;
   const thetaMax = Math.atan(halfDiag/Math.max(prof.focal,1));
   const mech = 0.18*(prof.fmax/Math.max(prof.fnum,1))*(prof.coverageMul||1);
-  const vis = new Float32Array(N);
+  const VT = new Float32Array(4097);
+  for (let i=0;i<=4096;i++){
+    const rr = i/4096, r = Math.sqrt(rr);
+    const c4 = Math.pow(Math.cos(r*thetaMax),4);
+    VT[i] = Math.max(0, Math.min(1, c4*(1-mech*rr)));
+  }
+  const rrx = new Float32Array(w);
+  for (let x=0;x<w;x++){ const rx=(x-(w-1)/2)/((w-1)/2); rrx[x]=rx*rx*0.5; }
   for (let y=0;y<h;y++){
-    const ry=(y-(h-1)/2)/((h-1)/2);
-    for (let x=0;x<w;x++){
-      const rx=(x-(w-1)/2)/((w-1)/2);
-      const r=Math.hypot(rx,ry)/Math.SQRT2;
-      const c4=Math.pow(Math.cos(r*thetaMax),4);
-      const fall=Math.max(0, Math.min(1, c4*(1-mech*r*r)));
-      vis[y*w+x] = fall;
+    const ry=(y-(h-1)/2)/((h-1)/2); const rry=ry*ry*0.5;
+    let j=(y*w)*3;
+    for (let x=0;x<w;x++, j+=3){
+      const v = VT[((rrx[x]+rry)*4096)|0];
+      lin[j]*=v; lin[j+1]*=v; lin[j+2]*=v;
     }
   }
-  for (let i=0;i<N;i++){ const v=vis[i]; lin[i*3]*=v; lin[i*3+1]*=v; lin[i*3+2]*=v; }
 
   // 필름 곡선
   const dens = new Float32Array(N*3);
@@ -1263,7 +1267,7 @@ function setTab(t){
 document.querySelectorAll('.tab').forEach(b => b.onclick = ()=> setTab(b.dataset.tab));
 
 /* --------------------------------------------------------- 스테이지 크기 */
-function maxSide(){ return Math.min(920, Math.max(480, Math.round(window.innerWidth*1.6))); }
+function maxSide(){ return Math.min(860, Math.max(480, Math.round(window.innerWidth*1.5))); }
 function setStageSize(w,h){
   beforeCv.width=w; beforeCv.height=h; afterCv.width=w; afterCv.height=h;
 }
