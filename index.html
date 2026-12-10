@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <meta name="description" content="CFC 암실 v0.3 — 카메라·렌즈·필름·프로세스를 직접 조합해 촬영하고, 판형별 뷰파인더·피사계심도·필름 곡선으로 현상하는 무료 웹 데모. 서버 업로드 없이 기기 안에서만 계산합니다.">
 <meta property="og:title" content="CFC 암실 — 필름별 사진기">
 <meta property="og:description" content="바디·렌즈·필름·인화를 조합해 한 컷. 판형별 심도·비네팅·필름 룩을 브라우저에서 바로 확인합니다.">
@@ -16,10 +16,7 @@
     --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
     --label:"Barlow Condensed","Pretendard",system-ui,sans-serif;
   }
-  @media (prefers-color-scheme: light){
-    :root{ --ink:#241d14; --paper:#f6f1e6; --card:#fffdf7; --line:#ddd2be; --muted:#7d6f5c;
-           --red:#b8402a; --amber:#8a6414; --green:#2f7355; --blue:#2b5b84; }
-  }
+  /* CFC는 암실이다 — 화면은 항상 어두운 톤을 쓴다 */
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;background:var(--paper);color:var(--ink);
     font-family:Pretendard,system-ui,-apple-system,sans-serif}
@@ -289,7 +286,7 @@
       </div>
       <div class="card">
         <h2>BYOK — 내 API 키로 생성</h2>
-        <div class="note" style="margin-top:0">이 슬롯은 <b>대장님의 개인 키</b>로만 돕니다. 서버·프록시를 거치지 않고 브라우저에서 공급자에게 바로 요청합니다. 지출은 공급자 계정에 붙습니다(이 앱은 0원).</div>
+        <div class="note" style="margin-top:0">이 슬롯은 <b>사용자 본인의 API 키</b>로만 돕니다. 서버·프록시를 거치지 않고 브라우저에서 공급자에게 바로 요청합니다. 지출은 공급자 계정에 붙습니다(이 앱은 0원).</div>
         <label class="field"><span>공급자</span>
           <select id="prov">
             <option value="gemini">Google Gemini</option>
@@ -1405,7 +1402,10 @@ function setBody(id){
   if (b.fixed_lens_id) state.cam.lens=b.fixed_lens_id;
   else {
     const ok=CAM.lenses.filter(l=>l.mounts.indexOf(b.mount)>=0);
-    if (!ok.some(l=>l.id===state.cam.lens)) state.cam.lens = ok.length?ok[0].id:state.cam.lens;
+    if (!ok.some(l=>l.id===state.cam.lens)){
+      const nat=ok.filter(l=>l.native_mounts.indexOf(b.mount)>=0);
+      state.cam.lens = (nat[0]||ok[0]||{id:state.cam.lens}).id;
+    }
   }
   const lens=CAM.lenses.filter(l=>l.id===state.cam.lens)[0];
   state.cam.aperture = Math.max(Number(lens.max_aperture), Math.min(22, Number(state.cam.aperture)));
@@ -1518,7 +1518,7 @@ function paintCamera(prof, f){
     +'심도 '+fmtDist(r.dof.near_mm)+' ~ '+(r.dof.far_mm==null?'∞':fmtDist(r.dof.far_mm))+' · 배경 흐림 '+r.dof.blur_px+' px';
   $('camRead').innerHTML =
     '<span>화각 <b>'+r.equiv_mm+' mm</b>(35mm 환산)</span>'+
-    '<span>파일름 <b>'+r.film_name.replace('Kodak ','').replace('Ilford ','').replace('Fujichrome ','')+'</b></span>'+
+    '<span>필름 <b>'+r.film_name.replace('Kodak ','').replace('Ilford ','').replace('Fujichrome ','')+'</b></span>'+
     '<span>인화 <b>'+r.process_name+'</b></span>'+
     '<span>피사계심도 <b>'+r.dof.grade+'</b></span>'+
     '<span>노출계 <b>'+r.meter.grade+'</b></span>';
