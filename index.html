@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="CFC 암실 v0.3.3 — 카메라·렌즈·필름·프로세스를 직접 조합해 촬영하고, 판형별 뷰파인더·피사계심도·필름 곡선으로 현상하는 무료 웹 데모. 서버 업로드 없이 기기 안에서만 계산합니다.">
+<meta name="description" content="CFC 암실 v0.3.4 — 카메라·렌즈·필름·프로세스를 직접 조합해 촬영하고, 판형별 뷰파인더·피사계심도·필름 곡선으로 현상하는 무료 웹 데모. 장면을 적으면 키 없이 무료 AI(Cloudflare Workers AI·FLUX.1 schnell)가 사진을 만들고, 카메라 사진은 기기 안에서만 계산합니다.">
 <meta property="og:title" content="CFC 암실 — 필름별 사진기">
-<meta property="og:description" content="바디·렌즈·필름·인화를 조합해 한 컷. 판형별 심도·비네팅·필름 룩을 브라우저에서 바로 확인합니다.">
+<meta property="og:description" content="바디·렌즈·필름·인화를 조합해 한 컷. 키 없이 무료 AI 생성과 판형별 심도·필름 룩을 브라우저에서 바로 확인합니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316130f'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23e0563a' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23e8b45c'/%3E%3C/svg%3E">
-<title>CFC. — 필름 카메라 시뮬레이터 · 공개 데모 v0.3.3</title>
+<title>CFC. — 필름 카메라 시뮬레이터 · 공개 데모 v0.3.4</title>
 <style>
   :root{
     --bg:#08080a; --app:#0c0c0e; --card:#141416; --card2:#191a1d; --line:#27272c; --line2:#333339;
@@ -292,8 +292,8 @@
       </div>
       <label class="shotbtn" id="shotBtnWrap">
         <span class="ico">📷</span>
-        <span>카메라로 찍기<em>폰 카메라로 찍어 바로 현상</em></span>
-        <input type="file" id="camShot" accept="image/*" capture="environment">
+        <span>카메라로 찍기<em>카메라 또는 앨범에서 사진을 선택해 바로 현상</em></span>
+        <input type="file" id="camShot" accept="image/*">
       </label>
       <div class="caption">DIGITAL PHOTOGRAPHIC SIMULATION</div>
 
@@ -347,7 +347,7 @@
           <button id="aiMock" class="genalt">🎲 모의 장면으로 보기</button>
         </div>
         <div class="gennotice" id="genNotice" role="status" aria-live="polite"></div>
-        <div class="status" id="aiStatus">장면을 적고 「✨ 이미지 생성하기」를 누르면 지금 조합(카메라·렌즈·필름·인화)으로 바로 한 컷 나옵니다.</div>
+        <div class="status" id="aiStatus">장면을 적고 「✨ 이미지 생성하기」를 누르면 키 없이 무료 AI(Cloudflare Workers AI)가 사진을 만들고, 지금 조합(카메라·렌즈·필름·인화)으로 한 컷 현상합니다.</div>
         <div class="btns"><button id="genToDark" class="primary" disabled>DARKROOM에서 현상하기</button></div>
 
         <details class="adv" id="advBox">
@@ -361,7 +361,7 @@
             <pre id="aiPrompt" data-alias="promptOut" aria-live="polite">장면을 적으면 지금 조합의 필름 특성까지 반영한 CFC 촬영 프롬프트가 여기에 바로 나옵니다.</pre>
 
             <h2 style="margin-top:18px">BYOK — 내 API 키로 즉시 생성</h2>
-            <div class="note" style="margin-top:0">이 슬롯은 <b>사용자 본인의 API 키</b>로만 돕니다. 서버·프록시를 거치지 않고 브라우저에서 공급자에게 바로 요청합니다. 지출은 공급자 계정에 붙습니다(이 앱은 0원).</div>
+            <div class="note" style="margin-top:0">이 슬롯은 <b>사용자 본인의 API 키</b>로만 돕니다. 키가 없어도 위 「✨ 이미지 생성하기」는 무료 AI(Cloudflare Workers AI)로 실제 사진을 만듭니다. 여기에 키를 넣으면 내 공급자 계정으로 바로 요청하며, 지출은 그 계정에 붙습니다(이 앱은 0원).</div>
             <div class="grid2">
               <label class="field"><span>공급자</span><select id="prov">
                 <option value="gemini">Google Gemini</option>
@@ -458,7 +458,7 @@
   </main>
 
   <div class="foot">
-    <div class="badge">BIZ-002 CFC Prototype · v0.3.3 One-Click Generate · Local/Zero-Cost Demo (데이터시트 기반 근사 모델, 실측 대조 전)</div><br>
+    <div class="badge">BIZ-002 CFC Prototype · v0.3.4 Free AI Generate (Cloudflare Workers AI) · Local/Zero-Cost Demo (데이터시트 기반 근사 모델, 실측 대조 전)</div><br>
     BIZ-002 CFC Prototype · Local / Zero-Cost · 결과는 SIMULATED(실측 대조 전)<br>
     A 공식 · B 공인 2차 · C 추정 · U 미확인 — 등급은 시드·레지스트리에서 직접 읽습니다.
   </div>
@@ -1142,7 +1142,7 @@ function manifestFor(o){
     created_at: new Date().toISOString(),
   };
   if (preset) man.combo_evidence_summary = prof.evidence || {};
-  if (captureSource==='AI_BYOK') man.mode='AI';
+  if (captureSource==='AI_BYOK' || captureSource==='AI_WORKER') man.mode='AI';
   if (!preset){
     man.camera_mode = {
       body_id:r.body_id, body_name:r.body_name, format:r.format, frame_mm:r.frame_mm, aspect:r.aspect,
@@ -1993,9 +1993,10 @@ function readUpload(file, thenDark, srcKind, verb){
     e.target.value='';   // 같은 파일을 다시 고를 수 있게 비운다(iOS·안드로이드 공통)
   });
 });
-/* ------------------------------------------------- 네이티브 카메라 폴백
-   <input type=file accept=image/* capture=environment> — Pickle 미니앱 WebView·인앱
-   브라우저처럼 getUserMedia 가 막힌 환경에서도 폰 카메라 앱을 열어 촬영할 수 있다.
+/* ------------------------------------------------- 네이티브 카메라 폴백 (v0.3.4)
+   <input type=file accept=image/*> — capture 속성을 쓰지 않는다. 안드로이드 WebView·인앱
+   브라우저 일부는 capture="environment" 가 붙은 파일 입력을 조용히 막아 아무 창도 뜨지 않는다.
+   속성이 없으면 안드로이드 OS 가 「카메라로 촬영 / 앨범에서 선택」 기본 시트를 확실히 띄운다.
    촬영본은 실시간 셔터와 같은 경로(LIVE_CAMERA → REAL_CAPTURE)로 뷰파인더·콘택트시트에 들어간다. */
 const camShotEl=$('camShot');
 function openNativeCamera(){
@@ -2157,11 +2158,22 @@ function loopLive(){
 }
 $('liveBtn').onclick=startLive;
 
-/* ------------------------------------------------------------- 셔터 */
+/* ------------------------------------------------------------- 셔터 (v0.3.4)
+   실시간 카메라가 꺼져 있을 때 조용히 지금 화면을 다시 찍지 않는다. 사용자는 촬영된 줄 알지만
+   실제로는 아무 일도 일어나지 않아 '카메라가 안 된다'고 느꼈다. 이제는 무엇을 눌러야 하는지
+   바로 알려 주고, 촬영·앨범 버튼을 빨갛게 강조한다. */
 $('shoot').onclick=()=>{
+  if (!state.live){
+    const w=$('shotBtnWrap');
+    if (w){ w.classList.add('hot'); setTimeout(()=>w.classList.remove('hot'), 2400); }
+    showToast('실시간 카메라가 꺼져 있습니다. 아래 「📷 카메라로 찍기」를 눌러 카메라/앨범을 열거나, 오른쪽 ◉ 로 실시간 카메라를 켜 주세요.','bad');
+    const b=$('liveBanner');
+    if (b && !b.classList.contains('on')) liveBanner('<b>실시간 카메라가 꺼져 있습니다</b> — 오른쪽 ◉ 로 켜거나, 아래 「📷 카메라로 찍기」로 찍어 바로 현상하세요.','info');
+    return;
+  }
   shutterSound();
   const fl=$('flash'); fl.style.opacity='0.85'; setTimeout(()=>{fl.style.opacity='0';}, 90);
-  if (state.live){
+  {
     const vw=video.videoWidth, vh=video.videoHeight;
     if (!vw){ showToast('카메라 영상이 아직 준비되지 않았습니다. 잠시 뒤 다시 눌러 주세요.','bad'); return; }
     const cv=cropToFormat(video, vw, vh);
@@ -2169,11 +2181,7 @@ $('shoot').onclick=()=>{
     draw();
     addToRoll(cv, '실시간 카메라 촬영', 'LIVE_CAMERA', null, afterCv);
     setTimeout(()=> setTab('darkroom'), 280);
-    return;
   }
-  if (!state.src.canvas) return;
-  draw();
-  addToRoll(state.src.canvas, state.src.name, state.src.source, state.src.scene, afterCv);
 };
 
 /* --------------------------------------------------------------- 기록 */
@@ -2402,20 +2410,22 @@ function aiMockGenerate(brief, kindOverride){
   addToRoll(out.canvas, label, 'TEST_SCENE', out.kind, afterCv);
   state.ai.mock=true;
   $('genToDark').disabled=false;
-  genNotice('현재 체험 모드 이미지로 생성됨 · 고급 설정에서 개인 API 키 입력 시 실사 AI 생성');
+  genNotice('현재 체험 모드 이미지로 생성됨 · 무료 AI 서버 연결 실패 · 고급 설정에서 개인 API 키를 넣으면 공급자 AI로도 생성');
   aiStatus('모의 장면으로 한 컷 만들었습니다 — 뷰파인더·Contact Sheet에 들어갔고, 「DARKROOM에서 현상하기」로 인화할 수 있습니다.','ok');
   scrollToViewfinder();
   return out;
 }
-function applyAiImage(dataUrl, label){
+function applyAiImage(dataUrl, label, source){
+  const kind=source||'AI_BYOK';
+  const shown=label||'AI 생성 이미지';
   return new Promise(resolve=>{
     const img=new Image();
     img.onload=()=>{
       const cv=cropToFormat(img, img.width, img.height);
       state.presetActive=false; state.mode='camera';
-      loadSource(cv, label||'AI 생성 이미지(BYOK)', 'AI_BYOK');
+      loadSource(cv, shown, kind);
       draw();
-      addToRoll(cv, label||'AI 생성 이미지(BYOK)', 'AI_BYOK', null, afterCv);
+      addToRoll(cv, shown, kind, null, afterCv);
       state.ai.mock=false;
       $('genToDark').disabled=false;
       scrollToViewfinder();
@@ -2515,16 +2525,100 @@ async function byokGenerate(opts){
   }finally{ [$('aiGo'),$('aiGenerate')].forEach(b=>{ if(b) b.disabled=false; }); }
 }
 $('aiGo').onclick=()=> byokGenerate({auto:false});
-/* v0.3.3 메인 버튼 — 키가 있으면 바로 실사 AI 생성, 없으면 체험 모의 장면 생성 */
+
+/* ------------------------------ v0.3.4 무료 AI 생성 백엔드 (Cloudflare Workers AI)
+   키가 없어도 진짜 AI 사진을 만든다(FLUX.1 schnell, 무료 할당량). 시도 순서:
+     ① 공개 Worker(cfc-ai-gen) 직접 호출 — 공개 데모(GitHub Pages)·일반 브라우저
+     ② 같은 출처 미니앱 백엔드 api/generate 프록시 — 미니앱 WebView(외부 네트워크 차단)
+     ③ 그래도 안 되면 체험 모드 모의 장면(절차적 그림)으로 폴백
+   비밀 키는 페이지도 저장소도 들고 있지 않다. Worker 는 AI 바인딩만 쓴다. */
+const CFC_AI_WORKER='https://cfc-ai-gen.tenq-global.workers.dev/generate';
+const CFC_AI_TIMEOUT_MS=30000;
+function fetchWithTimeout(url, opts, ms){
+  if (typeof AbortController==='undefined') return fetch(url, opts);
+  const ctl=new AbortController();
+  const t=setTimeout(()=>{ try{ ctl.abort(); }catch(_){ } }, ms||CFC_AI_TIMEOUT_MS);
+  return fetch(url, Object.assign({}, opts, {signal:ctl.signal})).finally(()=>{ clearTimeout(t); });
+}
+function blobToDataUrl(blob){
+  return new Promise((ok,bad)=>{
+    const fr=new FileReader();
+    fr.onload=()=>ok(String(fr.result));
+    fr.onerror=()=>bad(new Error('이미지를 읽지 못했습니다'));
+    fr.readAsDataURL(blob);
+  });
+}
+async function generateImageRemote(url, payload, ms){
+  const res=await fetchWithTimeout(url,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload), cache:'no-store'}, ms);
+  if (!res.ok){
+    let detail=''; try{ detail=(await res.text()).slice(0,160); }catch(_){ }
+    throw new Error('HTTP '+res.status+(detail?(' · '+detail):''));
+  }
+  const ct=(res.headers.get('content-type')||'').toLowerCase();
+  if (ct.indexOf('json')<0) return await blobToDataUrl(await res.blob());
+  const j=await res.json();
+  if (j && j.ok===false) throw new Error(j.error||'생성 실패');
+  if (j && j.chunked && j.id){          /* 미니앱 백엔드가 192KB 응답 한도를 넘길 때 조각으로 받는다 */
+    let s='';
+    for (let i=0;i<j.chunks;i++){
+      const r=await fetchWithTimeout('api/frame/'+encodeURIComponent(j.id)+'/'+i,{cache:'no-store'},15000);
+      if (!r.ok) throw new Error('이미지 조각 '+i+' 실패');
+      s+=((await r.json()).part)||'';
+    }
+    if (!/^data:image\//.test(s)) throw new Error('이미지 조각이 비었습니다');
+    return s;
+  }
+  const u=(j && (j.dataUrl||j.image||j.dataURL))||'';
+  if (!/^data:image\//.test(u)) throw new Error('응답에 이미지가 없습니다');
+  return u;
+}
+async function aiWorkerGenerate(brief){
+  const c=state.cam;
+  const r=CFC.camResolve({body:c.body,lens:c.lens,film:c.film,process:c.process,
+    aperture:c.aperture,shutter:c.shutter,focus:c.focus,width:900});
+  const prompt=buildAiPrompt();
+  state.ai.prompt=prompt; $('aiPrompt').textContent=prompt;
+  const payload={prompt:prompt, width:900, height:Math.max(1,Math.round(900/r.aspect)), steps:4};
+  const routes=[
+    {url:CFC_AI_WORKER, tag:'무료 생성 엔진', ms:CFC_AI_TIMEOUT_MS},
+    {url:'api/generate', tag:'미니앱 프록시', ms:26000}
+  ];
+  let lastErr=null;
+  for (let i=0;i<routes.length;i++){
+    const ep=routes[i];
+    try{
+      aiStatus('AI 사진을 만드는 중… ('+ep.tag+')','');
+      const dataUrl=await generateImageRemote(ep.url, payload, ep.ms);
+      const applied=await applyAiImage(dataUrl, 'AI 생성 이미지 · FLUX.1 schnell', 'AI_WORKER');
+      if (applied){
+        genNotice('Cloudflare Workers AI(무료)로 만든 실제 AI 사진 · '+r.film_name+' 프로파일로 현상했습니다');
+        aiStatus('생성 완료 — 뷰파인더·Contact Sheet에 들어갔고, 「DARKROOM에서 현상하기」로 인화할 수 있습니다.','ok');
+        return true;
+      }
+      lastErr=new Error('이미지를 불러오지 못했습니다');
+    }catch(e){ lastErr=e; }
+  }
+  if (lastErr) aiStatus('AI 생성 연결 실패: '+String((lastErr&&lastErr.message)||lastErr).slice(0,160),'err');
+  return false;
+}
+/* v0.3.4 메인 버튼 — ① personal 키가 있으면 BYOK 실사 생성 ② 없으면 Cloudflare 무료 AI
+   ③ 둘 다 실패하면 체험 모드 모의 장면 */
 $('aiGenerate').onclick=async ()=>{
   const brief=aiBriefText();
-  if (!($('key').value||'').trim()){ aiMockGenerate(brief); return; }
-  const res=await byokGenerate({auto:true});
-  if (!res.ok && res.reason!=='nokey'){
+  const btn=$('aiGenerate');
+  const restore=()=>{ if(btn){ btn.disabled=false; btn.textContent='✨ 이미지 생성하기'; } };
+  try{
+    if (($('key').value||'').trim()){
+      const res=await byokGenerate({auto:true});
+      if (res && res.ok) return;
+    }
+    if (btn){ btn.disabled=true; btn.textContent='AI 사진 만드는 중…'; }
+    genNotice('');
+    if (await aiWorkerGenerate(brief)) return;
     aiMockGenerate(brief);
-    genNotice('API 생성이 되지 않아 체험 모드 이미지로 대체했습니다 · 고급 설정에서 개인 API 키 입력 시 실사 AI 생성');
-    aiStatus('API 생성 실패 — 체험 모드 이미지로 대체했습니다.\n'+String(res.message||'').slice(0,160),'err');
-  }
+    genNotice('무료 AI 서버에 연결하지 못해 체험 모드(모의 장면) 이미지로 대체했습니다 · 인터넷 연결 후 다시 시도하거나, 고급 설정에서 개인 API 키를 넣어 주세요');
+  }finally{ restore(); }
 };
 $('aiMock').onclick=()=> aiMockGenerate(aiBriefText());
 $('genToDark').onclick=()=>{ if (state.src.canvas) setTab('darkroom'); };
@@ -2562,7 +2656,7 @@ window.addEventListener('beforeunload', ()=> stopLive());
   loadSource(SCENES.landscape(s, Math.round(s*0.75)), CFC.SCENE_NAMES.landscape, 'TEST_SCENE', 'landscape');
   paintRig(); paintSheet();
   setTab(savedTab==='generate'||savedTab==='darkroom'||savedTab==='camera'?savedTab:'camera');
-  aiStatus('장면을 적고 「✨ 이미지 생성하기」를 누르면 지금 조합으로 바로 한 컷 나옵니다.','');
+  aiStatus('장면을 적고 「✨ 이미지 생성하기」를 누르면 키 없이 무료 AI가 사진을 만들어 지금 조합으로 한 컷 현상합니다.','');
 })();
 })();
 
