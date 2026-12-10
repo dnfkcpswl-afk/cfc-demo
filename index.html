@@ -349,7 +349,7 @@
       <div class="card" id="drUploadCard">
         <h2>사진 올리기 <span class="sub">기기 사진을 바로 현상</span></h2>
         <label class="uploadbtn"><span class="ico">📁</span> 사진 올리기<input type="file" id="file2" accept="image/*"></label>
-        <div class="note">JPEG·PNG는 바로 열립니다. HEIC/RAW는 브라우저가 열지 못하니 사진 앱에서 JPEG로 내보낸 뒤 골라 주세요. 고른 사진은 기기 밖으로 나가지 않습니다.</div>
+        <div class="note">JPEG·PNG는 바로 열립니다. 휴대폰에서는 사진 선택기에서 카메라를 골라 바로 찍어 올릴 수도 있습니다. HEIC/RAW는 브라우저가 열지 못하니 사진 앱에서 JPEG로 내보낸 뒤 골라 주세요. 고른 사진은 기기 밖으로 나가지 않습니다.</div>
         <div class="ev" id="drUploadInfo" style="margin-top:8px">—</div>
       </div>
 
@@ -1966,7 +1966,7 @@ async function startLive(){
     $('srcInfo').innerHTML=title+' — '+hint+(code?(' ('+code+')'):'');
   };
   if (!md || !md.getUserMedia){
-    fail('실시간 카메라를 쓸 수 없습니다','이 브라우저/앱은 카메라 접근을 지원하지 않습니다(보안 컨텍스트 https 필요).','getUserMedia 없음');
+    fail('실시간 카메라를 쓸 수 없습니다','이 브라우저/앱은 카메라 접근을 열어 주지 않습니다. Pickle 미니앱 안에서는 앱 정책상 라이브 카메라가 열리지 않습니다 — 공개 데모 주소를 폰 브라우저로 열거나, 아래 사진 올리기(촬영 포함)를 써 주세요.','getUserMedia 사용 불가');
     return;
   }
   if (window.isSecureContext===false){
@@ -1987,7 +1987,7 @@ async function startLive(){
     const n=(lastErr&&lastErr.name)||'Error';
     const m=(lastErr&&lastErr.message)||'';
     if (n==='NotAllowedError'||n==='SecurityError')
-      fail('카메라 권한이 차단되었습니다','브라우저 사이트 설정에서 카메라를 허용한 뒤 다시 눌러 주세요. Pickle 앱 안에서 열었다면 기기 설정의 카메라 권한도 확인해 주세요.',n);
+      fail('카메라 권한이 차단되었습니다','브라우저 주소창의 자물쇠에서 카메라를 허용한 뒤 다시 눌러 주세요. Pickle 미니앱 안에서는 앱 정책상 라이브 카메라가 열리지 않습니다 — 공개 데모 주소를 브라우저로 열거나 사진 올리기(촬영)를 써 주세요.',n);
     else if (n==='NotFoundError'||n==='DevicesNotFoundError'||n==='OverconstrainedError')
       fail('카메라 장치를 찾지 못했습니다','카메라가 없는 기기이거나 브라우저가 장치를 감췄습니다.',n);
     else if (n==='NotReadableError'||n==='TrackStartError')
