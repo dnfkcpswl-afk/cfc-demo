@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="CFC 암실 v0.3.4 — 카메라·렌즈·필름·프로세스를 직접 조합해 촬영하고, 판형별 뷰파인더·피사계심도·필름 곡선으로 현상하는 무료 웹 데모. 장면을 적으면 키 없이 무료 AI(Cloudflare Workers AI·FLUX.1 schnell)가 사진을 만들고, 카메라 사진은 기기 안에서만 계산합니다.">
+<meta name="description" content="CFC 암실 v0.3.5 — 카메라·렌즈·필름·프로세스를 직접 조합해 촬영하고, 판형별 뷰파인더·피사계심도·필름 곡선으로 현상하는 무료 웹 데모. 장면을 적으면 키 없이 무료 AI(Cloudflare Workers AI·FLUX.1 schnell)가 사진을 만들고, 카메라 사진은 기기 안에서만 계산합니다.">
 <meta property="og:title" content="CFC 암실 — 필름별 사진기">
 <meta property="og:description" content="바디·렌즈·필름·인화를 조합해 한 컷. 키 없이 무료 AI 생성과 판형별 심도·필름 룩을 브라우저에서 바로 확인합니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316130f'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23e0563a' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23e8b45c'/%3E%3C/svg%3E">
-<title>CFC. — 필름 카메라 시뮬레이터 · 공개 데모 v0.3.4</title>
+<title>CFC. — 필름 카메라 시뮬레이터 · 공개 데모 v0.3.5</title>
 <style>
   :root{
     --bg:#08080a; --app:#0c0c0e; --card:#141416; --card2:#191a1d; --line:#27272c; --line2:#333339;
@@ -42,6 +42,12 @@
   .vf-top .r{color:#c9c9cf}
   .vf-body{position:relative;background:#000}
   .vf-body .stage{margin:0;border:0;border-radius:0;position:relative;background:#000;touch-action:none}
+  /* GENERATE — 아직 만든 장면이 없을 때 이전 LIVE 화면이 남아 보이지 않게 덮는다(QA-006) */
+  .genempty{position:absolute;inset:0;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;
+    gap:7px;background:#0b0b0d;color:var(--muted);text-align:center;padding:22px}
+  .genempty.on{display:flex}
+  .genempty b{color:var(--ink);font-size:14px;font-weight:600;letter-spacing:.01em}
+  .genempty span{font-size:11.5px;line-height:1.55;max-width:280px}
   .stage canvas.side{display:block;width:100%;height:auto}
   #afterWrap{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 0 0 100%)}
   #afterWrap canvas{width:100%;height:auto;display:block}
@@ -236,6 +242,8 @@
   .h{flex:0 0 auto;border:1px solid var(--line);border-radius:11px;padding:8px 10px;font-size:10.5px;
     color:var(--muted);background:none;cursor:pointer;text-align:left}
   .h b{display:block;color:var(--ink);font-size:11.5px;margin-bottom:2px}
+  .hist.vert{flex-direction:column;gap:6px;overflow:visible}
+  .hist.vert .h{flex:1 1 auto;width:100%;white-space:normal;cursor:default}
   .readline{display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:10px}
   .readline b{color:#d6d6dc;font-weight:600}
   @media (min-width:520px){ .app{border-left:1px solid var(--line);border-right:1px solid var(--line)} }
@@ -299,7 +307,7 @@
 
       <div class="card">
         <div class="meter"><i id="meterMark" style="left:50%"></i></div>
-        <div class="meterRow"><span>−3 과다</span><span id="meterLbl">적정</span><span>부족 +3</span></div>
+        <div class="meterRow"><span>−3 부족</span><span id="meterLbl">적정</span><span>과다 +3</span></div>
         <div class="readline" id="camRead">—</div>
         <div class="note" id="srcInfo">—</div>
       </div>
@@ -308,7 +316,7 @@
         <div class="sheet-top"><span>CFC CONTACT SHEET</span><span id="rollLabel">ROLL 001 · 120</span></div>
         <div class="sheet-grid" id="sheetGrid"></div>
         <div class="sheet-foot" id="sheetFoot">—</div>
-        <div class="note">셔터를 누르면 이 롤에 한 컷씩 쌓입니다(최대 8컷). 컷을 누르면 그 프레임을 DARKROOM으로 넘겨 현상·인화합니다.</div>
+        <div class="note">셔터를 누르면 지금 뷰파인더의 프레임이 이 롤에 한 컷씩 쌓입니다(최대 6컷). 컷을 누르면 그 프레임을 DARKROOM으로 넘겨 현상·인화합니다.</div>
       </div>
 
       <div class="card">
@@ -333,7 +341,7 @@
     <section class="panel" id="pane-generate" role="tabpanel">
       <div class="vf">
         <div class="vf-top"><span id="genFormat">M · 1:1</span><span class="r">AI · VIRTUAL</span></div>
-        <div class="vf-body" id="slot-generate"></div>
+        <div class="vf-body" id="slot-generate"><div class="genempty" id="genEmpty"><b>아직 만든 장면이 없습니다</b><span>장면을 적고 「✨ 이미지 생성하기」를 누르면 여기에 한 컷이 들어옵니다.</span></div></div>
         <div class="expbar"><b id="genShutter">1/125</b><b id="genAp">f/8</b><b id="genIso">ISO 400</b></div>
       </div>
 
@@ -452,13 +460,15 @@
 
       <div class="card">
         <h2>최근 현상 <span class="sub">(이 기기에 저장)</span></h2>
+        <div class="hist vert" id="histDevelop"><span class="ev">아직 없습니다.</span></div>
+        <h2 style="margin-top:16px">기억한 조합</h2>
         <div class="hist" id="hist"><span class="ev">아직 없습니다.</span></div>
       </div>
     </section>
   </main>
 
   <div class="foot">
-    <div class="badge">BIZ-002 CFC Prototype · v0.3.4 Free AI Generate (Cloudflare Workers AI) · Local/Zero-Cost Demo (데이터시트 기반 근사 모델, 실측 대조 전)</div><br>
+    <div class="badge">BIZ-002 CFC Prototype · v0.3.5 Free AI Generate (Cloudflare Workers AI) · Local/Zero-Cost Demo (데이터시트 기반 근사 모델, 실측 대조 전)</div><br>
     BIZ-002 CFC Prototype · Local / Zero-Cost · 결과는 SIMULATED(실측 대조 전)<br>
     A 공식 · B 공인 2차 · C 추정 · U 미확인 — 등급은 시드·레지스트리에서 직접 읽습니다.
   </div>
@@ -984,14 +994,17 @@ function dofMetrics(focal, aperture, focus, coc, frameW, width){
 }
 
 function meterMetrics(aperture, shutterS, iso, sceneLuma){
+  /* 표준 노출계 읽기: +는 과다, −는 부족.
+     EV=log2(N²/t)는 설정값이고, 장면에 필요한 EV는 ISO가 높을수록 커진다(적은 빛으로 같은 밝기).
+     stops = 필요 EV − 설정 EV → +면 설정이 필요보다 밝아 과다, −면 부족. */
   const evSet = Math.log2(aperture*aperture/Math.max(shutterS,1e-6));
   let evReq = evSet, stops = 0;
   if (sceneLuma != null){
     const L = Math.max(Number(sceneLuma), 1e-4);
     evReq = Math.log2(L/0.18) + 12 + Math.log2(iso/100);
-    stops = evSet - evReq;
+    stops = evReq - evSet;
   }
-  const label = stops > 0.75 ? '부족' : (stops < -0.75 ? '과다' : '적정');
+  const label = stops > 0.75 ? '과다' : (stops < -0.75 ? '부족' : '적정');
   return { ev_settings:r2(evSet), ev_required:r2(evReq), stops:r2(stops), label, grade: CAM.meter.grade };
 }
 
@@ -1090,6 +1103,17 @@ function opsFor(prof, f, cameraMode){
   ];
 }
 
+function captureTypeFor(source){
+  /* 촬영물·AI·절차적 목업을 한 값으로 뭉개지 않는다. TEST_SCENE(절차적 장면)은
+     AI가 만든 이미지가 아니므로 PROCEDURAL로 따로 표기한다(QA-004). */
+  if (source==='LIVE_CAMERA' || source==='UPLOAD') return 'REAL_CAPTURE';
+  if (source==='TEST_SCENE') return 'PROCEDURAL';
+  return 'AI_GENERATED';
+}
+function outputCaptureTypeFor(ct){
+  return ct==='REAL_CAPTURE' ? 'REAL_CAPTURE_EMULATED' : ct;
+}
+
 function manifestFor(o){
   // entry: generate(가상 촬영) | camera(실제 촬영) | darkroom(공통 프로파일 현상) | preset(v0.2 데이터시트 조합)
   const entry = o.entry || (o.mode==='darkroom' ? 'preset' : (o.mode==='generate' ? 'generate' : 'camera'));
@@ -1103,8 +1127,8 @@ function manifestFor(o){
   const dev = o.dev || {exposure:0, push:0, contrast:1, grain:1};
   const seed = o.seed || (o.params && o.params.seed) || 20261210;
   const captureSource = src.source || 'TEST_SCENE';
-  const captureType = (captureSource==='LIVE_CAMERA'||captureSource==='UPLOAD') ? 'REAL_CAPTURE' : 'AI_GENERATED';
-  const outType = captureType==='REAL_CAPTURE' ? 'REAL_CAPTURE_EMULATED' : 'AI_GENERATED';
+  const captureType = captureTypeFor(captureSource);
+  const outType = outputCaptureTypeFor(captureType);
   const ops = opsFor(prof, f, !preset);
   const sum={A:0,B:0,C:0,U:0}; ops.forEach(op=>{ sum[op.evidence_grade] = (sum[op.evidence_grade]||0)+1; });
   const man = {
@@ -1131,7 +1155,7 @@ function manifestFor(o){
       ev: Number(dev.exposure), push: Number(dev.push), contrast: Number(dev.contrast),
       grain: Number(dev.grain), seed: seed,
     } : {
-      ev: r2(-r.meter.stops + Number(o.cam.ev||0) + Number(dev.exposure)), push: Number(dev.push),
+      ev: r2(r.meter.stops + Number(o.cam.ev||0) + Number(dev.exposure)), push: Number(dev.push),
       contrast: Number(dev.contrast), grain: Number(dev.grain), seed: seed, process: r.process_id,
     },
     ops: ops,
@@ -1369,6 +1393,7 @@ root.CFC = {
   DATA:DATA, FILMS:FILMS, PROFILES:PROFILES, CAM:CAM, SCENES:SCENES, SCENE_NAMES:SCENE_NAMES,
   render:render, makeChart:makeChart, makeScene:sceneLandscape,
   camResolve:camResolve, cameraProfile:cameraProfile, manifestFor:manifestFor, opsFor:opsFor,
+  captureTypeFor:captureTypeFor, outputCaptureTypeFor:outputCaptureTypeFor,
   dofMetrics:dofMetrics, meterMetrics:meterMetrics,
   snapAperture:snapAperture, apertureScale:apertureScale, sceneLuma:sceneLuma, shutterSeconds:shutterSeconds,
   dofPass:dofPass, boxBlurRGB:boxBlurRGB, S2L:S2L, L2S:L2S
@@ -1381,7 +1406,8 @@ root.CFC = {
 const CFC = window.CFC;
 const FILMS = CFC.FILMS, PROFILES = CFC.PROFILES, CAM = CFC.CAM;
 const render = CFC.render, makeChart = CFC.makeChart, SCENES = CFC.SCENES;
-const LS = { prof:'cfc.profile', hist:'cfc.history', cam:'cfc.camera', tab:'cfc.tab', view:'cfc.view' };
+const captureTypeFor = CFC.captureTypeFor;
+const LS = { prof:'cfc.profile', hist:'cfc.history', cam:'cfc.camera', tab:'cfc.tab', view:'cfc.view', develop:'cfc.developed' };
 
 /* -------------------------------------------------------------- 상태 */
 const state = {
@@ -1398,6 +1424,7 @@ const state = {
   roll: [], rollNo: 1, seed: 20261210,
   live:false, stream:null, rafId:0, lastLive:0,
   ai: { url:null, prompt:'', mock:false },
+  genReady:false, genFromGenerate:false,
 };
 
 function readLS(k, fb){ try { const v=localStorage.getItem(k); return v?JSON.parse(v):fb; } catch(e){ return fb; } }
@@ -1422,11 +1449,21 @@ function setTab(t){
   if (t !== 'darkroom') state.presetActive = false;
   state.mode = (t==='darkroom' && state.presetActive) ? 'preset' : 'camera';
   writeLS(LS.tab, t);
+  updateGenEmpty();
   paintProfiles(); paintRig(); paintSheet();
   scheduleDraw();
   requestAnimationFrame(drawOverlay);
 }
-document.querySelectorAll('#modes button').forEach(b => b.onclick = ()=> setTab(b.dataset.tab));
+document.querySelectorAll('#modes button').forEach(b => b.onclick = ()=>{ clearToast(); setTab(b.dataset.tab); });
+function clearToast(){
+  const t=$('toast'); if (t){ t.className='toast'; t.textContent=''; }
+}
+
+/* GENERATE 빈 상태 — 생성 전에는 LIVE에서 보던 장면을 그대로 보여 주지 않는다(QA-006) */
+function updateGenEmpty(){
+  const el=$('genEmpty'); if (!el) return;
+  el.classList.toggle('on', state.tab==='generate' && !state.genReady);
+}
 
 /* ------------------------------------------------ Original | Simulation */
 function setView(v){
@@ -1452,9 +1489,17 @@ function loadSource(canvas, name, source, scene){
   afterCv.getContext('2d').drawImage(canvas,0,0);
   state.src.luma = CFC.sceneLuma(canvas);
   stage.classList.remove('live');
-  const type = (source==='LIVE_CAMERA'||source==='UPLOAD') ? 'REAL_CAPTURE' : 'AI_GENERATED';
+  const type = captureTypeFor(source);
   const info = '<b>'+name+'</b> · '+canvas.width+'×'+canvas.height+'px · '+source+' → '+type;
   $('srcInfo').innerHTML = info; $('srcInfo2').innerHTML = info; $('genInfo').innerHTML = info;
+  if (state.tab==='generate'){
+    state.genReady = (source==='AI_BYOK' || source==='AI_WORKER' || state.genFromGenerate);
+    state.genFromGenerate = false;
+    updateGenEmpty();
+  } else {
+    state.genReady = (source==='AI_BYOK' || source==='AI_WORKER' || (source==='TEST_SCENE' && state.genFromGenerate));
+    state.genFromGenerate = false;
+  }
   autoShutter();
   scheduleDraw();
   drawOverlay();
@@ -1469,11 +1514,11 @@ function scheduleDraw(){
 function currentProfile(){
   if (state.mode==='preset'){
     const p = PROFILES[state.prof];
-    p.capture_type = (state.src.source==='LIVE_CAMERA'||state.src.source==='UPLOAD')?'REAL_CAPTURE':'AI_GENERATED';
+    p.capture_type = captureTypeFor(state.src.source);
     return {prof:p, film:p.film};
   }
   const prof = CFC.cameraProfile(state.cam, state.src.luma, state.src.canvas ? state.src.canvas.width : 900);
-  prof.capture_type = (state.src.source==='LIVE_CAMERA'||state.src.source==='UPLOAD')?'REAL_CAPTURE':'AI_GENERATED';
+  prof.capture_type = captureTypeFor(state.src.source);
   return {prof:prof, film:state.cam.film};
 }
 function draw(){
@@ -1485,7 +1530,7 @@ function draw(){
          grain:Number(state.dev.grain), seed:state.seed};
   } else {
     const r = prof.resolve;
-    p = {ev: -r.meter.stops + Number(state.cam.ev) + Number(state.dev.exposure),
+    p = {ev: r.meter.stops + Number(state.cam.ev) + Number(state.dev.exposure),
          push: Number(state.dev.push), contrast: Number(state.dev.contrast), grain: Number(state.dev.grain),
          seed: state.seed,
          dof: {blur:r.dof.blur_px, nearZone:r.dof.near_zone, focus:state.cam.focusPoint}};
@@ -1541,8 +1586,9 @@ function drawOverlay(){
 function fmtLabel(r){
   if (!r) return '—';
   if (r.format==='135') return '35mm · 3:2';
-  if (r.format==='4x5') return '4x5 · 5:4';
-  return 'M · '+(r.mask||'1:1');
+  if (r.format==='4x5') return '4×5 · 5:4';
+  if (r.format==='6x7') return '6×7 · 5:4';
+  return '6×6 · 1:1';
 }
 function fillSelect(el, items, value){
   el.innerHTML='';
@@ -1588,6 +1634,7 @@ function paintRig(){
   $('genInfo').innerHTML = $('srcInfo').innerHTML;
   $('devMode').textContent = state.mode==='preset' ? '· 프리셋 '+PROFILES[state.prof].short : '· 공통 프로파일';
   $('rigPresetBack').style.display = state.presetActive ? 'inline-block' : 'none';
+  paintSheet();   // 바디·필름을 바꾸면 CONTACT SHEET 라벨(롤 규격·마지막 컷 메타)도 같이 갱신(QA-007)
   // 공통 정보 줄
   if (state.mode==='preset'){
     const p=PROFILES[state.prof];
@@ -1597,6 +1644,7 @@ function paintRig(){
     return;
   }
   $('camRead').innerHTML =
+    '<span>판형 <b>'+fmtLabel(r)+'</b> ('+r.frame_mm.width+'×'+r.frame_mm.height+'mm)</span>'+
     '<span>화각 <b>'+r.equiv_mm+' mm</b>(35mm 환산)</span>'+
     '<span>필름 <b>'+r.film_name.replace('Kodak ','').replace('Ilford ','').replace('Fujichrome ','')+'</b></span>'+
     '<span>인화 <b>'+r.process_name+'</b></span>'+
@@ -1616,7 +1664,7 @@ function setExp(prefix, r){
 $('bodySel').onchange=()=>{ setBody($('bodySel').value); };
 $('lensSel').onchange=()=>{ state.cam.lens=$('lensSel').value; state.presetActive=false; ensureProcess(); paintRig(); scheduleDraw(); };
 $('filmSel').onchange=()=>{ state.cam.film=$('filmSel').value; state.presetActive=false; ensureProcess(); paintRig(); paintProcGrid(); scheduleDraw(); };
-$('shutterSel').onchange=()=>{ state.cam.shutter=$('shutterSel').value; paintRig(); scheduleDraw(); };
+$('shutterSel').onchange=()=>{ state.cam.shutter=$('shutterSel').value; state.cam.shutterTouched=true; paintRig(); scheduleDraw(); };
 $('apSel').onchange=()=>{ state.cam.aperture=parseFloat($('apSel').value); paintRig(); scheduleDraw(); };
 
 function setBody(id){
@@ -1652,7 +1700,10 @@ function applyFormatToSource(){
     loadSource(cropToFormat(state.src.canvas, state.src.canvas.width, state.src.canvas.height), state.src.name, state.src.source);
   }
 }
-function autoShutter(){
+function autoShutter(force){
+  /* 사용자가 셔터를 직접 고른 뒤에는 장면·탭을 옮겨도 그 값을 덮어쓰지 않는다(QA-009).
+     처음 한 번(또는 force)만 장면 휘도에 맞춰 적정 셔터를 잡아 준다. */
+  if (!force && state.cam.shutterTouched) return;
   const body=CAM.bodies.filter(b=>b.id===state.cam.body)[0];
   const film=CAM.films.filter(f=>f.id===state.cam.film)[0];
   let best=state.cam.shutter, bestErr=1e9;
@@ -1668,7 +1719,8 @@ function autoShutter(){
 function paintExposure(r){
   const stops=r.meter.stops;
   $('meterMark').style.left=Math.max(0,Math.min(100, 50+stops*16.6))+'%';
-  $('meterLbl').textContent = r.meter.label+(Math.abs(stops)>=0.1?' '+(stops>0?'+':'')+stops.toFixed(1)+'스톱':'');
+  $('meterLbl').textContent = r.meter.label
+    +(Math.abs(stops)>=0.1?(' '+(stops>0?'+':'−')+Math.abs(stops).toFixed(1)+'스톱'):'');
 }
 function paintExposurePreset(prof){
   $('meterMark').style.left='50%';
@@ -1723,7 +1775,7 @@ function paintEvidence(prof, f){
     $('evidence').innerHTML = ops.map(r=>'<div style="margin:3px 0"><span class="grade g'+r[0]+'">'+r[0]+'</span><b>'+r[1]+'</b> — '+r[2]+'</div>').join('')
       + '<div style="margin-top:6px">단계 등급 분포 '+gradeDist(ops)+'</div>'
       + '<div style="margin-top:6px">입력 <b>'+(prof.capture_type||'AI_GENERATED')+'</b> → <b>SIMULATED</b> · no_promotion ✔</div>';
-    $('warn').innerHTML = '심도·비네팅은 초점거리·조리개·판형에서 계산한 근사(C)입니다. 렌즈 실측 MTF·T스톱은 아직 없습니다(U).';
+    $('warn').innerHTML = '심도·비네팅은 초점거리·조리개·판형에서 계산한 근사(C)입니다. 렌즈 실측 MTF·T스톱은 아직 없습니다(U). 초점 이동·피사체별 선명도와 셔터에 따른 모션 블러는 아직 부분 구현이라, 셔터는 노출에만 반영됩니다.';
   }
   const us=f.u_paths||[];
   $('uList').innerHTML = us.length ? 'U(경로) '+us.length+'건 — '+us.map(u=>'<code>'+u+'</code>').join(' · ') : '';
@@ -1746,7 +1798,7 @@ function previewFor(procId){
     const src=centerSquare(state.src.canvas, 132);
     const cam=Object.assign({}, state.cam, {process:procId});
     const prof=CFC.cameraProfile(cam, null, 132);
-    const out=render(src, prof, {ev:-prof.resolve.meter.stops, push:0, contrast:1, grain:0, seed:1});
+    const out=render(src, prof, {ev:prof.resolve.meter.stops, push:0, contrast:1, grain:0, seed:1});
     const cv=document.createElement('canvas'); cv.width=132; cv.height=132;
     cv.getContext('2d').putImageData(out,0,0);
     const url=cv.toDataURL('image/jpeg',0.82);
@@ -1793,8 +1845,8 @@ function addToRoll(canvas, name, source, scene, rendered){
   // 밀착인화 썸네일은 '현상 결과'(rendered)로 만든다 — 롤은 인화된 컷의 기록이다
   const thumbSrc = (rendered && rendered.width) ? rendered : canvas;
   state.roll.push({canvas:canvas, thumb:makeThumb(thumbSrc), name:name, source:source, scene:scene||null,
-    meta:rollMeta(), t:Date.now()});
-  if (state.roll.length>8) state.roll.shift();
+    meta:rollMeta(), cam:JSON.parse(JSON.stringify(state.cam)), t:Date.now()});
+  if (state.roll.length>6) state.roll.shift();   // 격자는 6칸(01–06) — 보이는 칸만 롤에 남긴다
   paintSheet();
 }
 function paintSheet(){
@@ -1802,7 +1854,8 @@ function paintSheet(){
   const r=CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,process:state.cam.process,
     aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1});
   const stock = r.format==='135' ? '135' : (r.format==='4x5' ? 'SHEET' : '120');
-  $('rollLabel').textContent='ROLL '+String(state.rollNo).padStart(3,'0')+' · '+stock;
+  /* 롤 머리글은 지금 바디를 그대로 보여 준다 — 바디를 바꾸면 라벨도 같이 바뀐다(QA-007). */
+  $('rollLabel').textContent='ROLL '+String(state.rollNo).padStart(3,'0')+' · '+stock+' · '+(r.body_name||'').toUpperCase();
   grid.innerHTML='';
   for (let i=0;i<6;i++){
     const item=state.roll[i];
@@ -1811,24 +1864,38 @@ function paintSheet(){
     b.innerHTML= item ? '<img alt="컷 '+(i+1)+'" src="'+item.thumb+'"><span class="n">'+String(i+1).padStart(2,'0')+'</span>'
                       : '<span class="n">'+String(i+1).padStart(2,'0')+'</span>';
     if (item){
+      b.title = item.name+' · '+item.source+' · '+(item.meta||'');
       b.onclick=()=>{
         state.presetActive=false; state.mode='camera';
+        if (item.cam) state.cam=Object.assign({}, state.cam, item.cam);
         loadSource(item.canvas, item.name, item.source, item.scene);
+        paintRig();
         setTab('darkroom');
+        showToast('컷 '+(i+1)+' · '+item.name+' — 이 프레임을 DARKROOM에서 현상합니다.','ok');
       };
     }
     grid.appendChild(b);
   }
-  $('sheetFoot').textContent = state.roll.length ? (state.roll[state.roll.length-1].meta||rollMeta()) : rollMeta();
+  $('sheetFoot').textContent = state.roll.length
+    ? ('마지막 컷 '+String(state.roll.length).padStart(2,'0')+' · '+(state.roll[state.roll.length-1].meta||rollMeta()))
+    : ('아직 컷 없음 · '+rollMeta());
 }
 
 /* ------------------------------------------------------------ 프리셋 */
+function circledNum(n){
+  const m=['','①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩','⑪','⑫'];
+  return m[n] || ('('+n+')');
+}
 function paintProfiles(){
   const box=$('profiles'); box.innerHTML='';
   PROFILES.forEach((p,i)=>{
     const b=document.createElement('button');
     b.className='chip'+(state.mode==='preset' && i===state.prof?' on':'');
-    b.innerHTML='<b>'+p.title.split(' ')[0]+'</b> '+p.short.replace(/\s*\(.*\)/,'')+'<span class="g">'+p.format+' · '+p.process_type+'</span>';
+    /* 데이터 제목의 ③/④는 창립자 확정본에서 번호가 겹친다 — 화면에는 순번(①~⑩)을 써서
+       같은 버튼이 두 번 보이는 혼동을 없앤다(QA-008). */
+    const cam=(p.title||'').replace(/^[①-⑫]\s*/,'').split(' + ')[0];
+    b.title=p.title||'';
+    b.innerHTML='<b>'+circledNum(i+1)+'</b> '+p.short.replace(/\s*\(.*\)/,'')+'<span class="g">'+cam+' · '+p.format+'</span>';
     b.onclick=()=>{ state.presetActive=true; state.mode='preset'; state.prof=i; writeLS(LS.prof,i);
       paintProfiles(); paintRig(); paintProcGrid(); scheduleDraw(); };
     box.appendChild(b);
@@ -1922,9 +1989,12 @@ document.querySelectorAll('[data-scene]').forEach(b=>{
   };
 });
 $('mkChart').onclick=()=>{ state.presetActive=true; state.mode='preset'; paintProfiles(); paintRig();
-  loadSource(makeChart(maxSide(), Math.round(maxSide()*0.72)), '테스트 차트(로컬 생성)','TEST_SCENE'); };
+  const s=maxSide();
+  const ar=CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,
+    process:state.cam.process,aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1}).aspect;
+  loadSource(makeChart(s, Math.round(s/ar)), '테스트 차트(로컬 생성)','TEST_SCENE'); };
 $('mkScene').onclick=()=>{ state.presetActive=true; state.mode='preset'; paintProfiles(); paintRig();
-  const s=maxSide(); loadSource(SCENES.landscape(s, Math.round(s*0.67)), CFC.SCENE_NAMES.landscape,'TEST_SCENE'); };
+  loadSource(sceneFor('landscape'), CFC.SCENE_NAMES.landscape,'TEST_SCENE'); };
 
 /* ------------------------------------------------------------ 알림(토스트) */
 function showToast(msg, kind){
@@ -2158,31 +2228,44 @@ function loopLive(){
 }
 $('liveBtn').onclick=startLive;
 
-/* ------------------------------------------------------------- 셔터 (v0.3.4)
-   실시간 카메라가 꺼져 있을 때 조용히 지금 화면을 다시 찍지 않는다. 사용자는 촬영된 줄 알지만
-   실제로는 아무 일도 일어나지 않아 '카메라가 안 된다'고 느꼈다. 이제는 무엇을 눌러야 하는지
-   바로 알려 주고, 촬영·앨범 버튼을 빨갛게 강조한다. */
+/* ------------------------------------------------------------- 셔터 (v0.3.5)
+   실시간 카메라가 켜져 있으면 지금 프레임을 즉시 잡아 현상한다.
+   카메라가 꺼져 있어도 셔터가 무동작하지 않는다 — 뷰파인더에 있는 프레임(테스트 장면·
+   불러온 사진·AI 이미지)을 그대로 한 컷으로 롤에 담고 DARKROOM으로 넘긴다.
+   테스트 장면은 REAL_CAPTURE가 아니라 PROCEDURAL로 기록해 출처를 속이지 않는다. */
 $('shoot').onclick=()=>{
-  if (!state.live){
-    const w=$('shotBtnWrap');
-    if (w){ w.classList.add('hot'); setTimeout(()=>w.classList.remove('hot'), 2400); }
-    showToast('실시간 카메라가 꺼져 있습니다. 아래 「📷 카메라로 찍기」를 눌러 카메라/앨범을 열거나, 오른쪽 ◉ 로 실시간 카메라를 켜 주세요.','bad');
-    const b=$('liveBanner');
-    if (b && !b.classList.contains('on')) liveBanner('<b>실시간 카메라가 꺼져 있습니다</b> — 오른쪽 ◉ 로 켜거나, 아래 「📷 카메라로 찍기」로 찍어 바로 현상하세요.','info');
-    return;
-  }
   shutterSound();
   const fl=$('flash'); fl.style.opacity='0.85'; setTimeout(()=>{fl.style.opacity='0';}, 90);
-  {
-    const vw=video.videoWidth, vh=video.videoHeight;
-    if (!vw){ showToast('카메라 영상이 아직 준비되지 않았습니다. 잠시 뒤 다시 눌러 주세요.','bad'); return; }
-    const cv=cropToFormat(video, vw, vh);
+  if (state.live && video.videoWidth){
+    const cv=cropToFormat(video, video.videoWidth, video.videoHeight);
     loadSource(cv, '실시간 카메라 촬영', 'LIVE_CAMERA');
     draw();
     addToRoll(cv, '실시간 카메라 촬영', 'LIVE_CAMERA', null, afterCv);
+    recordDevelop('실시간 카메라 촬영', cameraSub());
     setTimeout(()=> setTab('darkroom'), 280);
+    return;
   }
+  /* 카메라 꺼짐 — 뷰파인더의 현재 프레임을 한 컷으로 */
+  if (!state.src.canvas){
+    state.presetActive=false; state.mode='camera';
+    loadSource(sceneFor('landscape'), CFC.SCENE_NAMES.landscape, 'TEST_SCENE', 'landscape');
+    draw();
+  }
+  const isScene = state.src.source==='TEST_SCENE';
+  const label = isScene ? (state.src.name+' · 뷰파인더 컷') : state.src.name;
+  const cv = cropToFormat(state.src.canvas, state.src.canvas.width, state.src.canvas.height);
+  addToRoll(cv, label, state.src.source, state.src.scene, afterCv);
+  recordDevelop(label, cameraSub());
+  const why = state.live ? '카메라 영상이 아직 준비되지 않아 뷰파인더의 '
+                         : '실시간 카메라가 꺼져 있어 뷰파인더의 ';
+  showToast(why+(isScene?'테스트 장면':'장면')+'을 한 컷으로 담았습니다 — DARKROOM에서 현상합니다.','ok');
+  setTimeout(()=> setTab('darkroom'), 280);
 };
+function cameraSub(){
+  const r=CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,process:state.cam.process,
+    aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1});
+  return r.body_name+' · '+r.film_name+' · '+r.shutter+' · f/'+r.aperture;
+}
 
 /* --------------------------------------------------------------- 기록 */
 function saveCombo(){
@@ -2217,6 +2300,26 @@ function histItem(h, box){
     }
   };
   box.appendChild(b);
+}
+function recordDevelop(name, sub){
+  /* 현상·내려받기·생성처럼 실제로 한 번 현상한 일을 '최근 현상'에 남긴다(QA-005). */
+  const list=readLS(LS.develop, []);
+  list.unshift({t:Date.now(), name:name||'현상', sub:sub||''});
+  writeLS(LS.develop, list.slice(0,8));
+  paintDevelopHist();
+}
+function paintDevelopHist(){
+  const box=$('histDevelop'); if (!box) return;
+  const list=readLS(LS.develop, []);
+  if (!list.length){ box.innerHTML='<span class="ev">아직 없습니다.</span>'; return; }
+  box.innerHTML='';
+  list.forEach(h=>{
+    const el=document.createElement('div'); el.className='h';
+    const d=new Date(h.t);
+    const when=(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    el.innerHTML='<b>'+h.name+'</b>'+when+(h.sub?' · '+h.sub:'');
+    box.appendChild(el);
+  });
 }
 function paintHist(){
   const hist=readLS(LS.hist,[]).filter(h=>h.kind!=='camera');
@@ -2276,6 +2379,7 @@ function downloadPNG(){
     a.download='CFC_'+body+slug+'_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())+'.png';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    recordDevelop((state.src.name||'현상')+' · PNG', state.mode==='camera'?cameraSub():('프리셋 · '+(prof.short||'')));
   },'image/png');
 }
 $('dl').onclick=downloadPNG; $('dlCam').onclick=downloadPNG;
@@ -2405,9 +2509,12 @@ function aiMockGenerate(brief, kindOverride){
   const out=buildAiScene(brief, kindOverride);
   const label=sceneLabel(out.kind);
   state.presetActive=false; state.mode='camera';
+  state.genFromGenerate=true;
   loadSource(out.canvas, label, 'TEST_SCENE', out.kind);
+  state.genReady=true; updateGenEmpty();
   draw();
   addToRoll(out.canvas, label, 'TEST_SCENE', out.kind, afterCv);
+  recordDevelop(label, '체험 모드 모의 장면 · '+cameraSub());
   state.ai.mock=true;
   $('genToDark').disabled=false;
   genNotice('현재 체험 모드 이미지로 생성됨 · 무료 AI 서버 연결 실패 · 고급 설정에서 개인 API 키를 넣으면 공급자 AI로도 생성');
@@ -2423,9 +2530,12 @@ function applyAiImage(dataUrl, label, source){
     img.onload=()=>{
       const cv=cropToFormat(img, img.width, img.height);
       state.presetActive=false; state.mode='camera';
+      state.genFromGenerate=true;
       loadSource(cv, shown, kind);
+      state.genReady=true; updateGenEmpty();
       draw();
       addToRoll(cv, shown, kind, null, afterCv);
+      recordDevelop(shown, 'AI 생성 · '+cameraSub());
       state.ai.mock=false;
       $('genToDark').disabled=false;
       scrollToViewfinder();
@@ -2590,7 +2700,7 @@ async function aiWorkerGenerate(brief){
     aperture:c.aperture,shutter:c.shutter,focus:c.focus,width:900});
   const film=CAM.films.filter(f=>f.id===c.film)[0];
   const proc=CAM.processes.filter(p=>p.id===c.process)[0];
-  const ratio = r.format==='135' ? '3:2' : (r.format==='6x6' ? '1:1' : '5:4');
+  const ratio = (r.mask || (r.format==='135' ? '3:2' : (r.format==='6x6' ? '1:1' : '5:4')));
   const scene=(brief||'').trim()
     || "a quiet scene that shows the film's tonal range, soft directional daylight, subject slightly off-centre";
   /* 장면은 적은 그대로(한국어 포함) 보내고, 무료 Worker 가 영어로 옮겨 FLUX 에 넣는다.
@@ -2640,7 +2750,7 @@ $('aiGenerate').onclick=async ()=>{
   }finally{ restore(); }
 };
 $('aiMock').onclick=()=> aiMockGenerate(aiBriefText());
-$('genToDark').onclick=()=>{ if (state.src.canvas) setTab('darkroom'); };
+$('genToDark').onclick=()=>{ if (state.src.canvas) { recordDevelop(state.src.name, cameraSub()); setTab('darkroom'); } };
 $('aiUse').onclick=()=>{
   if (!state.ai.url) return;
   const img=new Image();
@@ -2651,6 +2761,8 @@ $('aiUse').onclick=()=>{
     draw();
     addToRoll(cv, 'AI 생성 이미지(BYOK)', 'AI_BYOK', null, afterCv);
     state.ai.mock=false; $('genToDark').disabled=false; genNotice('');
+    state.genReady=true; updateGenEmpty();
+    recordDevelop('AI 생성 이미지(BYOK)', 'AI 생성 · '+cameraSub());
     setTab('darkroom');
   };
   img.src=state.ai.url;
@@ -2668,11 +2780,11 @@ window.addEventListener('beforeunload', ()=> stopLive());
   const savedProf=FRESH?0:readLS(LS.prof,0);
   state.prof=(typeof savedProf==='number' && PROFILES[savedProf])?savedProf:0;
   setView(FRESH?'simulation':readLS(LS.view,'simulation'));
-  paintHist(); paintHistCam(); loadKey();
+  paintHist(); paintHistCam(); paintDevelopHist(); loadKey();
   state.mode='camera'; state.presetActive=false;
   paintProfiles();
-  const s=maxSide();
-  loadSource(SCENES.landscape(s, Math.round(s*0.75)), CFC.SCENE_NAMES.landscape, 'TEST_SCENE', 'landscape');
+  /* 첫 장면도 지금 바디의 판형 비율로 만든다 — 6×6·6×7·4×5에서 뷰파인더 비율이 라벨과 맞도록(QA-003) */
+  loadSource(sceneFor('landscape'), CFC.SCENE_NAMES.landscape, 'TEST_SCENE', 'landscape');
   paintRig(); paintSheet();
   setTab(savedTab==='generate'||savedTab==='darkroom'||savedTab==='camera'?savedTab:'camera');
   aiStatus('장면을 적고 「✨ 이미지 생성하기」를 누르면 키 없이 무료 AI가 사진을 만들어 지금 조합으로 한 컷 현상합니다.','');
