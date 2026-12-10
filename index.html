@@ -271,7 +271,7 @@
       </div>
       <label class="shotbtn" id="shotBtnWrap">
         <span class="ico">📷</span>
-        <span>카메라로 찍기<em>폰 카메라 앱이 바로 열립니다</em></span>
+        <span>카메라로 찍기<em>폰 카메라로 찍어 바로 현상</em></span>
         <input type="file" id="camShot" accept="image/*" capture="environment">
       </label>
       <div class="caption">DIGITAL PHOTOGRAPHIC SIMULATION</div>
@@ -2048,7 +2048,7 @@ async function startLive(){
     if (n==='NotAllowedError'||n==='SecurityError')
       fail('카메라 권한이 차단되었습니다','브라우저 주소창의 자물쇠에서 카메라를 허용한 뒤 다시 눌러 주세요. 앱 안에서는 정책상 라이브 카메라가 막힐 수 있습니다 — 「📷 폰 카메라로 찍기」를 쓰면 바로 촬영됩니다.',n);
     else if (n==='NotFoundError'||n==='DevicesNotFoundError'||n==='OverconstrainedError')
-      fail('카메라 장치를 찾지 못했습니다','카메라가 없는 기기이거나 브라우저가 장치를 감췄습니다. 「📷 폰 카메라로 찍기」는 기기 카메라 앱을 열어 촬영합니다.',n);
+      fail('카메라 장치를 찾지 못했습니다','카메라가 없는 기기이거나 브라우저가 장치를 감췄습니다. 「📷 폰 카메라로 찍기」는 기기 카메라로 바로 촬영합니다.',n);
     else if (n==='NotReadableError'||n==='TrackStartError')
       fail('카메라를 열지 못했습니다','다른 앱(카메라·화상회의)이 카메라를 쓰고 있을 수 있습니다. 그 앱을 닫고 다시 시도하거나 「📷 폰 카메라로 찍기」를 써 주세요.',n);
     else
