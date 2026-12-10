@@ -2534,6 +2534,17 @@ $('aiGo').onclick=()=> byokGenerate({auto:false});
    비밀 키는 페이지도 저장소도 들고 있지 않다. Worker 는 AI 바인딩만 쓴다. */
 const CFC_AI_WORKER='https://cfc-ai-gen.tenq-global.workers.dev/generate';
 const CFC_AI_TIMEOUT_MS=30000;
+/* 미니앱인가? — 미니앱 화면은 외부 Worker 를 못 부르고 자기 백엔드(api/...)만 된다.
+   처음 한 번만 짧게 확인해 두고, 길을 그에 맞게 정한다(외부 차단이 길게 끌리는 것을 막는다). */
+let backendProbe=null;
+async function hasBackend(){
+  if (backendProbe!==null) return backendProbe;
+  try{
+    const r=await fetchWithTimeout('api/health',{cache:'no-store'},2500);
+    backendProbe = r.ok && ((await r.json()).ok===true);
+  }catch(_){ backendProbe=false; }
+  return backendProbe;
+}
 function fetchWithTimeout(url, opts, ms){
   if (typeof AbortController==='undefined') return fetch(url, opts);
   const ctl=new AbortController();
@@ -2556,9 +2567,9 @@ async function generateImageRemote(url, payload, ms){
     throw new Error('HTTP '+res.status+(detail?(' · '+detail):''));
   }
   const ct=(res.headers.get('content-type')||'').toLowerCase();
-  if (ct.indexOf('json')<0) return await blobToDataUrl(await res.blob());
+  if (ct.indexOf('json')<0) return {dataUrl:await blobToDataUrl(await res.blob()), meta:null};
   const j=await res.json();
-  if (j && j.ok===false) throw new Error(j.error||'생성 실패');
+  if (j && j.ok===false) throw new Error((j.error||'생성 실패')+(j.detail?(' · '+String(j.detail).slice(0,120)):''));
   if (j && j.chunked && j.id){          /* 미니앱 백엔드가 192KB 응답 한도를 넘길 때 조각으로 받는다 */
     let s='';
     for (let i=0;i<j.chunks;i++){
@@ -2567,32 +2578,40 @@ async function generateImageRemote(url, payload, ms){
       s+=((await r.json()).part)||'';
     }
     if (!/^data:image\//.test(s)) throw new Error('이미지 조각이 비었습니다');
-    return s;
+    return {dataUrl:s, meta:j};
   }
   const u=(j && (j.dataUrl||j.image||j.dataURL))||'';
   if (!/^data:image\//.test(u)) throw new Error('응답에 이미지가 없습니다');
-  return u;
+  return {dataUrl:u, meta:j};
 }
 async function aiWorkerGenerate(brief){
   const c=state.cam;
   const r=CFC.camResolve({body:c.body,lens:c.lens,film:c.film,process:c.process,
     aperture:c.aperture,shutter:c.shutter,focus:c.focus,width:900});
-  const prompt=buildAiPrompt();
-  state.ai.prompt=prompt; $('aiPrompt').textContent=prompt;
-  const payload={prompt:prompt, width:900, height:Math.max(1,Math.round(900/r.aspect)), steps:4};
-  const routes=[
-    {url:CFC_AI_WORKER, tag:'무료 생성 엔진', ms:CFC_AI_TIMEOUT_MS},
-    {url:'api/generate', tag:'미니앱 프록시', ms:26000}
-  ];
+  const film=CAM.films.filter(f=>f.id===c.film)[0];
+  const proc=CAM.processes.filter(p=>p.id===c.process)[0];
+  const ratio = r.format==='135' ? '3:2' : (r.format==='6x6' ? '1:1' : '5:4');
+  const scene=(brief||'').trim()
+    || "a quiet scene that shows the film's tonal range, soft directional daylight, subject slightly off-centre";
+  /* 장면은 적은 그대로(한국어 포함) 보내고, 무료 Worker 가 영어로 옮겨 FLUX 에 넣는다.
+     프로파일(바디·렌즈·필름·인화)은 영어 낱말로 따로 보낸다. */
+  const payload={scene:scene,
+    profile:{camera:r.body_name,lens:r.lens_name,film:(film?film.name:''),process:(proc?proc.name:''),ratio:ratio},
+    width:900, height:Math.max(1,Math.round(900/r.aspect)), steps:4};
+  const routes = (await hasBackend())
+    ? [{url:'api/generate', tag:'미니앱 프록시', ms:26000}, {url:CFC_AI_WORKER, tag:'무료 생성 엔진', ms:CFC_AI_TIMEOUT_MS}]
+    : [{url:CFC_AI_WORKER, tag:'무료 생성 엔진', ms:CFC_AI_TIMEOUT_MS}, {url:'api/generate', tag:'미니앱 프록시', ms:26000}];
   let lastErr=null;
   for (let i=0;i<routes.length;i++){
     const ep=routes[i];
     try{
-      aiStatus('AI 사진을 만드는 중… ('+ep.tag+')','');
-      const dataUrl=await generateImageRemote(ep.url, payload, ep.ms);
+      aiStatus('AI 사진을 만드는 중… ('+ep.tag+') · 처음 만들 때 몇 초 걸립니다','');
+      const res=await generateImageRemote(ep.url, payload, ep.ms);
+      const dataUrl=res.dataUrl;
       const applied=await applyAiImage(dataUrl, 'AI 생성 이미지 · FLUX.1 schnell', 'AI_WORKER');
       if (applied){
-        genNotice('Cloudflare Workers AI(무료)로 만든 실제 AI 사진 · '+r.film_name+' 프로파일로 현상했습니다');
+        const tr=!!(res.meta && res.meta.translated);
+        genNotice('Cloudflare Workers AI(무료)로 만든 실제 AI 사진'+(tr?' · 장면을 영어로 옮겨 생성':'')+' · '+r.film_name+' 프로파일로 현상');
         aiStatus('생성 완료 — 뷰파인더·Contact Sheet에 들어갔고, 「DARKROOM에서 현상하기」로 인화할 수 있습니다.','ok');
         return true;
       }
