@@ -37,6 +37,18 @@
 Velvia 50은 도해 앵커 근사(C)이며, 인화·스캐너 프로파일은 아직 실측 대조 전(U)입니다.
 화면과 파일의 U 항목은 숨기지 않고 그대로 남깁니다.
 
+## 배포 방법
+
+`index.html`은 외부 요청이 하나도 없는 단일 파일입니다(스타일·스크립트·곡선 데이터 모두 인라인).
+
+- `main`: 원본. 여기를 고친다.
+- `gh-pages`: GitHub Pages가 실제로 서빙하는 브랜치(레거시 빌드, `.nojekyll` 포함).
+
+```bash
+# main을 고친 뒤 배포
+ git push origin main && git push origin main:gh-pages
+```
+
 ---
 
 BIZ-002 CFC Prototype · Local/Zero-Cost Demo (데이터시트 기반 근사 모델, 실측 대조 전)
