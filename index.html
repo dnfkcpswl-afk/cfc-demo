@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-wide>
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,273 +8,263 @@
 <meta property="og:title" content="CFC 암실 — 필름별 사진기">
 <meta property="og:description" content="바디·렌즈·필름·인화를 조합해 한 컷. 판형별 심도·비네팅·필름 룩을 브라우저에서 바로 확인합니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316130f'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23e0563a' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23e8b45c'/%3E%3C/svg%3E">
-<title>CFC 암실 — 필름별 사진기 · 공개 데모 v0.3</title>
+<title>CFC. — 필름 카메라 시뮬레이터 · 공개 데모 v0.3</title>
 <style>
   :root{
-    --ink:#f2ede4; --paper:#16130f; --card:#201b15; --line:#3a332a; --muted:#a1947f;
-    --red:#e0563a; --amber:#e8b45c; --green:#79c39a; --blue:#8fb8dd;
-    --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
-    --label:"Barlow Condensed","Pretendard",system-ui,sans-serif;
+    --bg:#08080a; --app:#0c0c0e; --card:#141416; --card2:#191a1d; --line:#27272c; --line2:#333339;
+    --ink:#f4f4f5; --muted:#8b8b93; --dim:#63636b; --red:#e0563a; --amber:#e8b45c; --green:#7dc39c;
+    --mono:"SF Mono",ui-monospace,Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Pretendard","Segoe UI",system-ui,sans-serif;
   }
-  /* CFC는 암실이다 — 화면은 항상 어두운 톤을 쓴다 */
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:var(--paper);color:var(--ink);
-    font-family:Pretendard,system-ui,-apple-system,sans-serif}
-  body{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
-  .wrap{max-width:1100px;margin:0 auto;padding:14px 14px 0}
-  header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
-    padding:6px 0 10px;border-bottom:1px solid var(--line)}
-  h1{font-family:var(--label);font-size:26px;letter-spacing:.14em;margin:0;font-weight:600}
-  h1 span{color:var(--red)}
-  .sub{font-size:11px;color:var(--muted);letter-spacing:.05em}
-  /* 탭 */
-  .tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 0;scrollbar-width:none}
-  .tabs::-webkit-scrollbar{display:none}
-  .tab{flex:0 0 auto;font:inherit;font-size:13px;padding:9px 14px;border-radius:10px 10px 0 0;
-    border:1px solid var(--line);border-bottom:none;background:transparent;color:var(--muted);cursor:pointer}
-  .tab[aria-selected=true]{background:var(--card);color:var(--ink);font-weight:600;
-    box-shadow:inset 0 2px 0 var(--red)}
-  .panel{display:none;border-top:1px solid var(--line);padding-top:12px}
-  .panel.on{display:block}
-  /* 스테이지 */
-  .stage{margin:0 0 4px;position:relative;border:1px solid var(--line);border-radius:12px;
-    overflow:hidden;background:#0b0906;touch-action:none}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+  body{display:flex;justify-content:center}
+  .app{width:100%;max-width:520px;min-height:100dvh;background:var(--app);
+    padding-bottom:calc(20px + env(safe-area-inset-bottom));position:relative}
+  /* 상단 */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 8px}
+  .logo{font-size:23px;font-weight:800;letter-spacing:.01em}
+  .logo i{color:var(--red);font-style:normal}
+  .modes{display:flex;gap:12px;align-items:center}
+  .modes button{font:inherit;font-size:10.5px;letter-spacing:.11em;color:var(--dim);
+    background:none;border:0;padding:4px 0;cursor:pointer;position:relative}
+  .modes button.on{color:var(--ink)}
+  .modes button.on:after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:2px;background:var(--red)}
+  /* Original | Simulation */
+  .seg{display:flex;gap:4px;margin:6px 16px 12px;background:#17171a;border-radius:999px;padding:3px}
+  .seg button{flex:1;font:inherit;font-size:12.5px;padding:9px 0;border:0;border-radius:999px;
+    background:none;color:var(--muted);cursor:pointer;letter-spacing:.02em}
+  .seg button.on{background:#2b2b31;color:var(--ink)}
+  /* 뷰파인더 */
+  .vf{background:var(--card);border-radius:16px;overflow:hidden;margin:0 12px}
+  .vf-top{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;
+    font-size:10.5px;letter-spacing:.14em;color:#a6a6ad}
+  .vf-top .r{color:#c9c9cf}
+  .vf-body{position:relative;background:#000}
+  .vf-body .stage{margin:0;border:0;border-radius:0;position:relative;background:#000;touch-action:none}
   .stage canvas.side{display:block;width:100%;height:auto}
-  #afterWrap{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 0 0 50%)}
+  #afterWrap{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 0 0 100%)}
   #afterWrap canvas{width:100%;height:auto;display:block}
-  #handle{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--amber);
-    box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none}
-  #handle:after{content:"";position:absolute;top:50%;left:50%;width:26px;height:26px;
-    transform:translate(-50%,-50%);border-radius:50%;background:var(--amber);
-    border:2px solid rgba(0,0,0,.45)}
+  #handle{display:none}
   #vf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-  .tag{position:absolute;top:8px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;
-    padding:3px 7px;border-radius:4px;background:rgba(10,8,6,.62);color:#f4eee2;pointer-events:none}
-  .tag.l{left:8px}.tag.r{right:8px}
   #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s}
-  .stage.live #afterWrap,.stage.live #handle{display:none}
-  /* 칩·버튼 */
-  .row{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
-  .row::-webkit-scrollbar{display:none}
-  .chip{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;
-    padding:8px 13px;font-size:12.5px;color:var(--ink);white-space:nowrap;cursor:pointer;
-    font-family:inherit;text-align:left}
-  .chip b{font-family:var(--mono);font-weight:600}
-  .chip.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
-  .chip:disabled{opacity:.4;cursor:not-allowed}
-  .chip .g{font-family:var(--mono);font-size:9.5px;color:var(--muted);display:block;margin-top:2px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
-  @media (max-width:760px){ .grid{grid-template-columns:1fr} }
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
-  .card h2{font-family:var(--label);font-size:13px;letter-spacing:.16em;margin:0 0 10px;
-    color:var(--muted);font-weight:600;text-transform:uppercase}
-  .ctl{display:grid;grid-template-columns:82px 1fr 66px;align-items:center;gap:8px;margin:9px 0}
-  .ctl span{font-size:12px;color:var(--muted)}
-  .ctl output{font-family:var(--mono);font-size:11.5px;text-align:right}
-  input[type=range]{width:100%;accent-color:var(--red);height:22px}
-  select{font:inherit;font-size:12.5px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);
-    background:var(--card);color:var(--ink)}
-  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-  button{font:inherit;font-size:12.5px;padding:9px 12px;border-radius:9px;border:1px solid var(--line);
-    background:transparent;color:var(--ink);cursor:pointer}
-  button.primary{background:var(--red);border-color:var(--red);color:#fff}
-  button:disabled{opacity:.45}
-  label.file{display:inline-block;font-size:12.5px;padding:9px 12px;border-radius:9px;
-    border:1px dashed var(--line);color:var(--muted);cursor:pointer}
-  input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
-  .ev{font-size:11.5px;line-height:1.55;color:var(--muted)}
-  .ev b{color:var(--ink);font-weight:600}
-  .grade{font-family:var(--mono);font-size:9.5px;border:1px solid var(--line);border-radius:3px;
-    padding:0 4px;margin-right:5px}
-  .gA{color:var(--green)}.gB{color:var(--blue)}.gC{color:var(--amber)}.gU{color:var(--red)}
-  .hist{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
-  .h{flex:0 0 auto;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:11px;
-    color:var(--muted);background:transparent;cursor:pointer;text-align:left}
-  .h b{display:block;color:var(--ink);font-size:11.5px;margin-bottom:2px}
-  footer{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);
-    font-size:10.5px;color:var(--muted);line-height:1.6}
-  .warn{border-left:2px solid var(--amber);padding-left:8px;margin:8px 0;font-size:11px;color:var(--muted)}
-  .warn.bad{border-left-color:var(--red)}
-  /* 사진기 */
-  .pick{margin:10px 0 0}
-  .pick h3{font-family:var(--label);font-size:11.5px;letter-spacing:.14em;color:var(--muted);
-    margin:0 0 4px;text-transform:uppercase;font-weight:600}
-  .readline{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-family:var(--mono);font-size:10.5px;
-    color:var(--muted)}
-  .readline b{color:var(--ink);font-weight:600}
-  .meter{position:relative;height:8px;border-radius:4px;margin:10px 0 4px;
+  .tag{position:absolute;top:8px;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;
+    padding:3px 7px;border-radius:4px;background:rgba(8,8,10,.66);color:#e9e9ee;pointer-events:none;display:none}
+  .stage.live #afterWrap{display:none}
+  .expbar{display:grid;grid-template-columns:1fr 1fr 1fr;padding:10px 14px 12px;font-variant-numeric:tabular-nums}
+  .expbar b{font-size:23px;font-weight:700;letter-spacing:-.01em}
+  .expbar b:nth-child(2){text-align:center}
+  .expbar b:nth-child(3){text-align:right;font-size:20px}
+  .expbar span{font-weight:400;font-size:13px;color:var(--muted);margin-left:3px}
+  /* 셀렉터 */
+  .sels{padding:14px 16px 4px}
+  .sel{display:block;margin-bottom:14px}
+  .sel>span{display:block;font-size:10.5px;letter-spacing:.14em;color:var(--muted);margin-bottom:6px}
+  .sel .wrap{position:relative}
+  .sel select{width:100%;appearance:none;-webkit-appearance:none;font:inherit;font-size:14px;
+    color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:12px 40px 12px 16px}
+  .sel .wrap:after{content:"";position:absolute;right:17px;top:50%;width:7px;height:7px;
+    border-right:1.6px solid #9a9aa2;border-bottom:1.6px solid #9a9aa2;transform:translateY(-70%) rotate(45deg)}
+  .sel.inline{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+  .sel.inline>span{margin:0}
+  .sel.inline b{font-size:14px;font-weight:500;color:var(--ink)}
+  .tri{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .tri .sel{margin-bottom:14px}
+  .tri .sel select{padding:11px 26px 11px 12px;font-size:13px}
+  .tri .sel>span{font-size:9.5px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tri .sel .wrap:after{right:12px;width:6px;height:6px}
+  /* 셔터부 */
+  .shutterbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;
+    padding:6px 40px 2px}
+  .iconbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);
+    color:#c9c9cf;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer;
+    position:relative;overflow:hidden}
+  .iconbtn:first-child{justify-self:start}
+  .iconbtn:last-child{justify-self:end}
+  .iconbtn.on{border-color:var(--red);color:#fff}
+  .iconbtn input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
+  #shoot{width:76px;height:76px;border-radius:50%;border:0;background:none;cursor:pointer;position:relative}
+  #shoot:before{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid #f2f2f4}
+  #shoot:after{content:"";position:absolute;inset:7px;border-radius:50%;background:#f2f2f4;transition:transform .1s}
+  #shoot:active:after{transform:scale(.94)}
+  .meter{position:relative;height:6px;border-radius:3px;margin:2px 0 2px;
     background:linear-gradient(90deg,var(--red) 0%,var(--amber) 28%,var(--green) 42%,var(--green) 58%,var(--amber) 72%,var(--red) 100%)}
-  .meter i{position:absolute;top:-4px;width:3px;height:16px;background:var(--ink);border-radius:2px;
-    transform:translateX(-1px);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
-  .meterRow{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;color:var(--muted)}
-  .shootbar{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
-  #shoot{width:64px;height:64px;border-radius:50%;border:3px solid var(--ink);
-    background:radial-gradient(circle at 35% 30%, #f3efe6, #cfc7b8 70%, #a89f8e);
-    color:#3a2f22;font-size:11px;font-weight:700;letter-spacing:.02em;cursor:pointer;
-    box-shadow:0 2px 10px rgba(0,0,0,.45)}
-  #shoot:active{transform:translateY(1px) scale(.98)}
-  .shootmeta{font-family:var(--mono);font-size:11px;color:var(--muted);line-height:1.7}
-  .shootmeta b{color:var(--ink)}
-  /* AI */
-  .field{display:block;margin:9px 0}
-  .field span{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
-  .field input[type=text],.field textarea,.field input[type=password]{width:100%;font:inherit;font-size:12.5px;
-    padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
-  .field textarea{min-height:64px;resize:vertical}
-  pre#aiPrompt{white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:11px;
-    line-height:1.6;background:var(--paper);border:1px solid var(--line);border-radius:9px;
-    padding:10px;margin:8px 0;max-height:280px;overflow:auto;color:var(--ink)}
-  .note{font-size:10.5px;color:var(--muted);margin:6px 0 0;line-height:1.6}
-  .status{font-size:11.5px;margin-top:8px;color:var(--muted);white-space:pre-wrap}
-  .status.err{color:var(--red)}
-  .status.ok{color:var(--green)}
-  #aiResult{max-width:100%;border-radius:10px;border:1px solid var(--line);display:none;margin-top:8px}
-  #fps{white-space:nowrap;text-align:right;flex:0 0 auto}
-  .badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.03em;
-    border:1px solid var(--line);border-radius:4px;padding:3px 7px;margin:0 0 8px;color:var(--ink)}
+  .meter i{position:absolute;top:-4px;width:3px;height:14px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+  .meterRow{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;color:var(--muted);margin-bottom:10px}
+  .caption{text-align:center;font-size:10px;letter-spacing:.19em;color:#6f6f78;padding:12px 0 2px}
+  /* 일반 카드/섹션 */
+  main{padding-bottom:8px}
+  .panel{display:none;padding:4px 0 8px}
+  .panel.on{display:block}
+  .card{background:var(--card);border-radius:16px;margin:12px 12px 0;padding:14px}
+  .card h2,.sec-title{font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--muted);
+    margin:0 0 10px;text-transform:uppercase}
+  .sec-title .sub{text-transform:none;letter-spacing:0;font-weight:400;color:var(--dim)}
+  .note{font-size:11px;line-height:1.65;color:var(--dim);margin-top:8px}
+  .note b{color:#b9b9c0}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  button{font:inherit}
+  .btns button,.mini{font-size:12.5px;padding:10px 14px;border-radius:999px;border:1px solid var(--line2);
+    background:transparent;color:var(--ink);cursor:pointer}
+  .btns button.primary{background:var(--red);border-color:var(--red);color:#fff}
+  .btns button:disabled{opacity:.4}
+  .mini{font-size:11px;padding:6px 10px}
+  .row{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+  .row::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border:1px solid var(--line);background:var(--card2);border-radius:999px;
+    padding:9px 13px;font-size:12px;color:var(--ink);white-space:nowrap;cursor:pointer;text-align:left}
+  .chip.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+  .chip:disabled{opacity:.35;cursor:not-allowed}
+  .chip .g{display:block;font-size:9.5px;color:var(--muted);margin-top:2px}
+  .field{display:block;margin:0 0 12px}
+  .field>span{display:block;font-size:10.5px;letter-spacing:.13em;color:var(--muted);margin-bottom:6px}
+  .field input[type=text],.field input[type=password],.field textarea,.field select{
+    width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--card2);
+    border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .field textarea{min-height:58px;resize:vertical}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ctl{display:grid;grid-template-columns:74px 1fr 64px;align-items:center;gap:10px;margin:10px 0}
+  .ctl span{font-size:11.5px;color:var(--muted)}
+  .ctl output{font-family:var(--mono);font-size:11.5px;text-align:right;color:#d9d9df}
+  input[type=range]{width:100%;accent-color:var(--red);height:24px}
+  .ev{font-size:11.5px;line-height:1.7;color:var(--muted)}
+  .ev b{color:var(--ink);font-weight:600}
+  .grade{font-family:var(--mono);font-size:9.5px;border:1px solid var(--line2);border-radius:3px;
+    padding:0 4px;margin-right:5px}
+  .gA{color:var(--green)}.gB{color:#8fb8dd}.gC{color:var(--amber)}.gU{color:var(--red)}
+  .warn{border-left:2px solid var(--amber);padding-left:9px;margin:10px 0 0;font-size:11px;
+    line-height:1.6;color:var(--muted)}
+  .warn.bad{border-left-color:var(--red)}
+  .status{font-size:11.5px;margin-top:10px;color:var(--muted);white-space:pre-wrap;line-height:1.6}
+  .status.err{color:#f08a72} .status.ok{color:var(--green)}
+  pre#aiPrompt{white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:10.5px;
+    line-height:1.65;background:#0f0f11;border:1px solid var(--line);border-radius:12px;
+    padding:11px;margin:10px 0 0;max-height:240px;overflow:auto;color:#cfcfd6}
+  #aiResult{max-width:100%;border-radius:12px;display:none;margin-top:10px}
+  /* CONTACT SHEET */
+  .sheet{padding:12px 12px 10px}
+  .sheet-top{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.13em;color:#b9b9c0;margin-bottom:8px}
+  .sheet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#000;border-radius:6px;overflow:hidden}
+  .frame{position:relative;padding:0;border:0;background:#000;cursor:pointer;aspect-ratio:1/1;overflow:hidden}
+  .frame img{width:100%;height:100%;object-fit:cover;display:block}
+  .frame .n{position:absolute;left:6px;top:5px;font-family:var(--mono);font-size:9.5px;color:#e6e6ea;
+    background:rgba(0,0,0,.5);padding:1px 4px;border-radius:3px}
+  .frame.empty{background:#0f0f11}
+  .frame.empty .n{color:#4d4d54;background:none}
+  .sheet-foot{font-size:10.5px;letter-spacing:.11em;color:#a9a9b1;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+  /* 인화 카드 */
+  .procgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .proccard{border:1px solid transparent;background:none;padding:0;text-align:left;cursor:pointer;border-radius:12px}
+  .proccard img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;display:block;background:#000}
+  .proccard .nm{display:block;font-size:13px;font-weight:600;margin-top:7px}
+  .proccard .kr{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+  .proccard.on img{outline:2px solid var(--red);outline-offset:1px}
+  .proccard.on .nm{color:var(--red)}
+  .proccard:disabled{opacity:.32;cursor:not-allowed}
+  .foot{font-size:10px;line-height:1.7;color:#5d5d65;padding:16px 16px 4px;text-align:center}
+  .hist{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+  .h{flex:0 0 auto;border:1px solid var(--line);border-radius:11px;padding:8px 10px;font-size:10.5px;
+    color:var(--muted);background:none;cursor:pointer;text-align:left}
+  .h b{display:block;color:var(--ink);font-size:11.5px;margin-bottom:2px}
+  .readline{display:flex;gap:10px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:10px}
+  .readline b{color:#d6d6dc;font-weight:600}
+  @media (min-width:520px){ .app{border-left:1px solid var(--line);border-right:1px solid var(--line)} }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>CFC <span>암실</span></h1>
-      <div class="sub">필름별 사진기 · v0.3 · 기기 안에서 전부 계산 · 지출 0원</div>
-    </div>
-    <div class="sub" id="fps"></div>
+<div class="app">
+  <header class="topbar">
+    <div class="logo">CFC<i>.</i></div>
+    <nav class="modes" id="modes" role="tablist">
+      <button data-tab="generate" role="tab">GENERATE</button>
+      <button data-tab="camera" role="tab" aria-selected="true">LIVE CAMERA</button>
+      <button data-tab="darkroom" role="tab">DARKROOM</button>
+    </nav>
   </header>
 
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" data-tab="camera" aria-selected="true">📷 사진기</button>
-    <button class="tab" role="tab" data-tab="darkroom" aria-selected="false">🎞️ 암실 (현상·인화)</button>
-    <button class="tab" role="tab" data-tab="ai" aria-selected="false">✨ AI 촬영</button>
+  <div class="seg" id="seg" role="group" aria-label="Original / Simulation">
+    <button data-view="original">Original</button>
+    <button data-view="simulation" class="on">Simulation</button>
   </div>
 
-  <!-- ============================================================ 사진기 -->
-  <section class="panel on" id="pane-camera" role="tabpanel">
-    <div class="stage" id="stage">
-      <canvas id="beforeCv" class="side"></canvas>
-      <div id="afterWrap"><canvas id="afterCv"></canvas></div>
-      <div id="handle"></div>
-      <canvas id="vf"></canvas>
-      <div id="flash"></div>
-      <div class="tag l" id="tagL">BEFORE · 입력</div>
-      <div class="tag r" id="tagR">AFTER · 현상</div>
-    </div>
-
-    <div class="card" style="margin-top:10px">
-      <div class="meter" id="meterBar"><i id="meterMark" style="left:50%"></i></div>
-      <div class="meterRow"><span>−3 과다</span><span id="meterLbl">적정</span><span>부족 +3</span></div>
-      <div class="readline" id="camRead">—</div>
-      <div class="btns" style="margin-top:10px">
-        <button id="shoot">셔터</button>
-        <span class="shootmeta" id="shootMeta">—</span>
+  <main>
+    <!-- ===================================================== LIVE CAMERA -->
+    <section class="panel on" id="pane-camera" role="tabpanel">
+      <div class="vf">
+        <div class="vf-top"><span id="vfFormat">M · 1:1</span><span class="r">RAW + JPEG</span></div>
+        <div class="vf-body" id="slot-camera">
+          <div class="stage" id="stage">
+            <canvas id="beforeCv" class="side"></canvas>
+            <div id="afterWrap"><canvas id="afterCv"></canvas></div>
+            <canvas id="vf"></canvas>
+            <div id="flash"></div>
+          </div>
+        </div>
+        <div class="expbar"><b id="expShutter">1/125</b><b id="expAp">f/8</b><b id="expIso">ISO 400</b></div>
       </div>
-    </div>
 
-    <div class="card" style="margin-top:10px">
-      <h2>조합 — 직접 고르기</h2>
-      <div class="pick"><h3>카메라 바디</h3><div class="row" id="bodyRow"></div></div>
-      <div class="pick"><h3>렌즈</h3><div class="row" id="lensRow"></div></div>
-      <div class="pick"><h3>필름 스톡</h3><div class="row" id="filmRow"></div></div>
-      <div class="pick"><h3>인화 / 프로세스</h3><div class="row" id="procRow"></div></div>
-      <div class="warn" id="compat" style="display:none"></div>
-    </div>
+      <div class="sels">
+        <label class="sel"><span>CAMERA BODY</span><div class="wrap"><select id="bodySel"></select></div></label>
+        <label class="sel"><span>LENS PROFILE</span><div class="wrap"><select id="lensSel"></select></div></label>
+        <label class="sel"><span>FILM STOCK</span><div class="wrap"><select id="filmSel"></select></div></label>
+        <div class="tri">
+          <label class="sel"><span>셔터속도</span><div class="wrap"><select id="shutterSel"></select></div></label>
+          <label class="sel"><span>가상 조리개</span><div class="wrap"><select id="apSel"></select></div></label>
+          <label class="sel"><span>ISO</span><div class="wrap"><select id="isoSel"></select></div></label>
+        </div>
+      </div>
 
-    <div class="grid">
+      <div class="shutterbar">
+        <label class="iconbtn" title="갤러리 · 사진 불러오기">▣<input type="file" id="file" accept="image/*"></label>
+        <button id="shoot" aria-label="셔터"></button>
+        <button id="liveBtn" class="iconbtn" title="실시간 카메라 켜기/끄기">◉</button>
+      </div>
+      <div class="caption">DIGITAL PHOTOGRAPHIC SIMULATION</div>
+
       <div class="card">
-        <h2>촬영 컨트롤</h2>
-        <div class="ctl"><span>조리개</span><input type="range" id="ap" min="0" max="10" step="1" value="6"><output id="apO">f/8</output></div>
-        <div class="ctl"><span>초점 거리</span><input type="range" id="focus" min="0" max="8" step="1" value="3"><output id="focusO">3 m</output></div>
-        <div class="ctl"><span>셔터</span><select id="shutterSel"></select><output id="shutterO">1/60</output></div>
-        <div class="ctl"><span>노출 보정</span><input type="range" id="evCam" min="-2" max="2" step="0.1" value="0"><output id="evCamO">0.0 EV</output></div>
-        <div class="ctl"><span>증감(Push)</span><input type="range" id="pushCam" min="-2" max="3" step="0.5" value="0"><output id="pushCamO">0.0</output></div>
-        <div class="ctl"><span>인화 대비</span><input type="range" id="contrastCam" min="0.75" max="1.35" step="0.01" value="1"><output id="contrastCamO">1.00</output></div>
+        <div class="meter"><i id="meterMark" style="left:50%"></i></div>
+        <div class="meterRow"><span>−3 과다</span><span id="meterLbl">적정</span><span>부족 +3</span></div>
+        <div class="readline" id="camRead">—</div>
+        <div class="note" id="srcInfo">—</div>
+      </div>
+
+      <div class="card sheet">
+        <div class="sheet-top"><span>CFC CONTACT SHEET</span><span id="rollLabel">ROLL 001 · 120</span></div>
+        <div class="sheet-grid" id="sheetGrid"></div>
+        <div class="sheet-foot" id="sheetFoot">—</div>
+        <div class="note">셔터를 누르면 이 롤에 한 컷씩 쌓입니다(최대 8컷). 컷을 누르면 그 프레임을 DARKROOM으로 넘겨 현상·인화합니다.</div>
+      </div>
+
+      <div class="card">
+        <h2>이번 컷의 근거</h2>
+        <div class="ev" id="camEvidence">—</div>
+        <div class="ev" id="uListCam" style="margin-top:6px"></div>
         <div class="btns">
-          <button id="focusCenter">초점 가운데</button>
-          <button id="gridToggle" class="primary">격자 켜짐</button>
+          <button id="manifestCam">Shooting Record 복사</button>
+          <button id="dlCam">결과 내려받기 (PNG)</button>
+          <button id="saveCam">이 조합 기억</button>
         </div>
-        <div class="note">뷰파인더를 눌러 초점점을 옮길 수 있습니다. 초점면 밖은 조리개에 따라 흐려집니다(근사).</div>
+        <div class="note">내려받는 파일은 브라우저에서 만든 스캔 근사 PNG입니다. 인화물이 아닙니다.</div>
       </div>
+
       <div class="card">
-        <h2>입력 소스</h2>
-        <div class="btns">
-          <button id="liveBtn">실시간 카메라</button>
-          <label class="file">내 사진 올리기<input type="file" id="file" accept="image/*"></label>
-        </div>
-        <div class="row" style="padding-top:8px">
-          <button class="chip" data-scene="landscape">자연 풍경</button>
-          <button class="chip" data-scene="street">스트리트</button>
-          <button class="chip" data-scene="still">정물 스튜디오</button>
-        </div>
-        <div class="ev" id="srcInfo" style="margin-top:8px">—</div>
-        <div class="note">절차적 테스트 씬은 하이라이트·그림자·피부톤·채도를 한 화면에서 시험하려고 만든 그림입니다(사진 아님).</div>
+        <h2>최근 조합 <span class="sub">(이 기기에 저장)</span></h2>
+        <div class="hist" id="histCam"><span class="ev">아직 없습니다.</span></div>
       </div>
-    </div>
+    </section>
 
-    <div class="card" style="margin-top:12px">
-      <h2>이번 컷</h2>
-      <div class="ev" id="camEvidence">—</div>
-      <div class="btns">
-        <button id="manifestCam">근거 매니페스트 복사</button>
-        <button id="dlCam">결과 내려받기 (PNG)</button>
-        <button id="saveCam">이 조합 기억</button>
+    <!-- ======================================================= GENERATE -->
+    <section class="panel" id="pane-generate" role="tabpanel">
+      <div class="vf">
+        <div class="vf-top"><span id="genFormat">M · 1:1</span><span class="r">AI · VIRTUAL</span></div>
+        <div class="vf-body" id="slot-generate"></div>
+        <div class="expbar"><b id="genShutter">1/125</b><b id="genAp">f/8</b><b id="genIso">ISO 400</b></div>
       </div>
-      <div class="note">내려받는 파일은 브라우저에서 만든 스캔 근사 PNG입니다. 인화물이 아닙니다.</div>
-      <div class="ev" id="uListCam" style="margin-top:6px"></div>
-    </div>
 
-    <div class="card" style="margin-top:12px">
-      <h2>최근 조합 <span style="text-transform:none;letter-spacing:0;color:var(--muted)">(이 기기에 저장)</span></h2>
-      <div class="hist" id="histCam"><span class="ev">아직 없습니다.</span></div>
-    </div>
-  </section>
-
-  <!-- ============================================================ 암실 -->
-  <section class="panel" id="pane-darkroom" role="tabpanel">
-    <div id="slot-darkroom"></div>
-    <div class="row" id="profiles"></div>
-
-    <div class="grid">
       <div class="card">
-        <h2>현상 조절</h2>
-        <div class="ctl"><span>노출</span><input type="range" id="ev" min="-3" max="3" step="0.1" value="0"><output id="evO">0.0 EV</output></div>
-        <div class="ctl"><span>푸시/풀</span><input type="range" id="push" min="-2" max="3" step="0.5" value="0"><output id="pushO">0.0</output></div>
-        <div class="ctl"><span>인화 대비</span><input type="range" id="contrast" min="0.75" max="1.35" step="0.01" value="1"><output id="contrastO">1.00</output></div>
-        <div class="ctl"><span>그레인</span><input type="range" id="grain" min="0" max="2" step="0.05" value="1"><output id="grainO">1.00</output></div>
-        <div class="btns">
-          <button id="reset">처음 값으로</button>
-          <button id="save">이 조합 기억</button>
-          <button id="manifest">근거 매니페스트 복사</button>
-          <button id="dl">결과 내려받기 (PNG)</button>
-        </div>
-        <div class="btns" style="margin-top:8px">
-          <button id="mkChart">테스트 차트</button>
-          <button id="mkScene">합성 장면</button>
-          <label class="file">사진 올리기<input type="file" id="file2" accept="image/*"></label>
-        </div>
-        <div class="ev" id="srcInfo2" style="margin-top:8px">—</div>
-      </div>
-      <div class="card">
-        <h2>이번 현상의 근거</h2>
-        <div class="ev" id="evidence">—</div>
-        <div class="ev" id="uList" style="margin-top:6px"></div>
-        <div class="warn" id="warn"></div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top:12px">
-      <h2>최근 현상 <span style="text-transform:none;letter-spacing:0;color:var(--muted)">(이 기기에 저장)</span></h2>
-      <div class="hist" id="hist"><span class="ev">아직 없습니다.</span></div>
-    </div>
-  </section>
-
-  <!-- ============================================================ AI -->
-  <section class="panel" id="pane-ai" role="tabpanel">
-    <div class="grid">
-      <div class="card">
-        <h2>CFC 촬영 프롬프트 조립</h2>
-        <div class="note" style="margin-top:0">지금 고른 바디·렌즈·필름·프로세스가 프롬프트에 그대로 들어갑니다. 사진기 탭에서 조합을 먼저 바꿔 보세요.</div>
+        <h2>가상 촬영 프롬프트</h2>
+        <div class="note" style="margin-top:0">카메라·렌즈·필름·인화지 선택이 프롬프트에 그대로 들어갑니다. 장면만 정하면 됩니다.</div>
         <label class="field"><span>피사체</span><input type="text" id="aiSubject" placeholder="예: 비 온 뒤 골목에서 우산을 든 사람"></label>
         <label class="field"><span>조명</span><input type="text" id="aiLight" placeholder="예: 해 질 무렵 역광, 젖은 노면 반사"></label>
         <label class="field"><span>구도</span><input type="text" id="aiComp" placeholder="예: 낮은 앵글, 인물을 오른쪽 1/3에"></label>
@@ -284,47 +274,107 @@
         </div>
         <pre id="aiPrompt" aria-live="polite">피사체·조명·구도를 적고 「프롬프트 만들기」를 누르면, 지금 조합의 필름 특성까지 반영한 CFC 촬영 프롬프트가 여기에 나옵니다.</pre>
       </div>
+
       <div class="card">
-        <h2>BYOK — 내 API 키로 생성</h2>
+        <h2>BYOK — 내 API 키로 즉시 생성</h2>
         <div class="note" style="margin-top:0">이 슬롯은 <b>사용자 본인의 API 키</b>로만 돕니다. 서버·프록시를 거치지 않고 브라우저에서 공급자에게 바로 요청합니다. 지출은 공급자 계정에 붙습니다(이 앱은 0원).</div>
-        <label class="field"><span>공급자</span>
-          <select id="prov">
+        <div class="grid2">
+          <label class="field"><span>공급자</span><select id="prov">
             <option value="gemini">Google Gemini</option>
             <option value="openai">OpenAI</option>
-          </select>
-        </label>
-        <label class="field"><span>모델</span><input type="text" id="aiModel" value="gemini-2.5-flash-image"></label>
+          </select></label>
+          <label class="field"><span>모델</span><input type="text" id="aiModel" value="gemini-2.5-flash-image"></label>
+        </div>
         <label class="field"><span>API 키 (이 탭 메모리에만 보관)</span><input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="AIza… / sk-…"></label>
         <label class="field" style="display:flex;gap:8px;align-items:center;margin-top:0">
           <input type="checkbox" id="remember" style="width:auto">
-          <span style="margin:0">이 브라우저(localStorage)에 저장</span>
+          <span style="margin:0;letter-spacing:0;font-size:12px">이 브라우저(localStorage)에 저장</span>
         </label>
         <div class="btns"><button id="aiGo">이미지 생성</button><button id="aiForget">키 지우기</button></div>
         <div class="status" id="aiStatus">대기 중.</div>
         <img id="aiResult" alt="생성된 이미지 미리보기">
-        <div class="btns"><button id="aiUse" disabled>이 이미지로 현상하기</button></div>
-        <div class="note">키가 없거나 공급자가 브라우저 요청을 막으면(CORS) 프롬프트를 복사해 공급자 화면에서 쓰면 됩니다. 그 경우에도 위 조합·필름 특성은 그대로 전달됩니다.</div>
+        <div class="btns"><button id="aiUse" disabled>이 이미지로 촬영 → DARKROOM</button></div>
+        <div class="note">키가 없거나 공급자가 브라우저 요청을 막으면(CORS) 프롬프트를 복사해 공급자 화면에서 쓰면 됩니다. 그 경우에도 위 프로파일은 그대로 전달됩니다.</div>
       </div>
-    </div>
-    <div class="card" style="margin-top:12px">
-      <h2>이 슬롯이 하는 일 / 안 하는 일</h2>
-      <div class="ev">
-        <b>하는 일</b> — 조합에서 계산한 화각·조리개·판형·필름 룩·인화 공정을 영문 프롬프트로 조립하고, 내 키로 생성한 이미지를 곧바로 같은 필름으로 현상합니다.<br>
-        <b>안 하는 일</b> — 이 앱이 대신 결제하거나 키를 보관·전송하지 않습니다. 생성 이미지는 <b>AI_GENERATED</b>로 기록되고 실사진(REAL_CAPTURE)으로 승격되지 않습니다.
-      </div>
-    </div>
-  </section>
 
-  <footer>
+      <div class="card">
+        <h2>모의 가상 촬영 <span class="sub">키 없이 바로 체험</span></h2>
+        <div class="row" style="padding-top:0">
+          <button class="chip" data-scene="landscape">자연 풍경</button>
+          <button class="chip" data-scene="street">스트리트</button>
+          <button class="chip" data-scene="still">정물 스튜디오</button>
+        </div>
+        <div class="ev" id="genInfo" style="margin-top:8px">—</div>
+        <div class="note">절차적 테스트 씬은 하이라이트·그림자·피부톤·채도를 한 화면에서 시험하려고 만든 그림입니다(사진 아님). 선택하면 지금 프로파일로 바로 현상되어 위 화면에 나옵니다.</div>
+        <div class="btns"><button id="genToDark" class="primary">DARKROOM에서 현상하기</button></div>
+      </div>
+    </section>
+
+    <!-- ======================================================= DARKROOM -->
+    <section class="panel" id="pane-darkroom" role="tabpanel">
+      <div class="vf">
+        <div class="vf-top"><span id="drFormat">M · 1:1</span><span class="r" id="drProc">RA-4</span></div>
+        <div class="vf-body" id="slot-darkroom"></div>
+        <div class="expbar"><b id="drShutter">1/125</b><b id="drAp">f/8</b><b id="drIso">ISO 400</b></div>
+      </div>
+
+      <div class="card">
+        <h2>현상 DEVELOPMENT <span class="sub" id="devMode">—</span></h2>
+        <div class="ctl"><span>노출</span><input type="range" id="ev" min="-3" max="3" step="0.1" value="0"><output id="evO">0.0 EV</output></div>
+        <div class="ctl"><span>푸시/풀</span><input type="range" id="push" min="-2" max="3" step="0.5" value="0"><output id="pushO">0.0</output></div>
+        <div class="ctl"><span>인화 대비</span><input type="range" id="contrast" min="0.75" max="1.35" step="0.01" value="1"><output id="contrastO">1.00</output></div>
+        <div class="ctl"><span>입자</span><input type="range" id="grain" min="0" max="2" step="0.05" value="1"><output id="grainO">1.00</output></div>
+        <div class="btns">
+          <button id="reset">현상 값 초기화</button>
+          <button id="save">이 조합 기억</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>인화 · 대안인화 PRINT <span class="sub">프로세스를 누르면 바로 다시 인화합니다</span></h2>
+        <div class="procgrid" id="procGrid"></div>
+        <div class="note">RA-4·실버 젤라틴·시아노타입은 데이터시트 검증 필름 4종의 계수와 함께 쓰는 정식 경로이고, 반다이크·백금·습판은 <b>인화 톤의 시각 근사(C)</b>입니다. 실제 습판 촬영은 이 엔진 범위 밖입니다.</div>
+      </div>
+
+      <div class="card">
+        <h2>이번 현상의 근거</h2>
+        <div class="ev" id="evidence">—</div>
+        <div class="ev" id="uList" style="margin-top:6px"></div>
+        <div class="warn" id="warn"></div>
+        <div class="btns">
+          <button id="manifest" class="primary">Shooting Record 복사</button>
+          <button id="dl">결과 내려받기 (PNG)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>데이터시트 프리셋 <span class="sub">v0.2 10조합</span></h2>
+        <div class="note" style="margin-top:0">공통 프로파일과 별개로, v0.2 시드의 조합 계수를 그대로 쓰는 참고 모드입니다.</div>
+        <div class="row" id="profiles" style="padding-top:8px"></div>
+        <div class="btns" style="margin-top:8px">
+          <button id="rigPresetBack" class="mini" style="display:none">공통 프로파일로 돌아가기</button>
+          <button id="mkChart" class="mini">테스트 차트</button>
+          <button id="mkScene" class="mini">합성 장면</button>
+          <label class="file mini" style="display:inline-block;cursor:pointer">사진 올리기<input type="file" id="file2" accept="image/*" style="display:none"></label>
+        </div>
+        <div class="ev" id="srcInfo2" style="margin-top:8px">—</div>
+      </div>
+
+      <div class="card">
+        <h2>최근 현상 <span class="sub">(이 기기에 저장)</span></h2>
+        <div class="hist" id="hist"><span class="ev">아직 없습니다.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="foot">
     <div class="badge">BIZ-002 CFC Prototype · v0.3 Camera Mode · Local/Zero-Cost Demo (데이터시트 기반 근사 모델, 실측 대조 전)</div><br>
-    곡선: Portra 400·Tri-X 400·HP5 Plus는 데이터시트 도해 디지타이즈(A), Velvia 50은 도해 앵커 근사(C).
-    기기·판형·프로세스는 CFC-CAMERA-REGISTRY-v0.3(단일 출처), 필름 계수는 v0.2 시드 registry.films(H-1).<br>
-    A 공식 · B 공인 2차 · C 추정 · U 미확인 — 등급은 시드·레지스트리에서 직접 읽고, U 항목은 화면에 그대로 남깁니다.<br>
-    이 화면의 결과는 <b>SIMULATED</b> — 실측 원본이 아닙니다. 실측 대조 전 프로토타입입니다.
-  </footer>
+    BIZ-002 CFC Prototype · Local / Zero-Cost · 결과는 SIMULATED(실측 대조 전)<br>
+    A 공식 · B 공인 2차 · C 추정 · U 미확인 — 등급은 시드·레지스트리에서 직접 읽습니다.
+  </div>
 </div>
 
-<script id="cfc-data" type="application/json">{"profiles":[{"id":"cfs:hasselblad-503cw_zeiss-planar-cf80_kodak-portra400_c41@0.2.0","title":"① Hasselblad 503CW + Planar CF 80mm f/2.8 + Portra 400 (C-41)","short":"PORTRA 400","film":"kodak:portra400","format":"120","frameW":56.5,"frameH":56.5,"focal":81.2,"focal_estimated":false,"fnum":8.0,"fmax":2.8,"capture_type":"AI_GENERATED","evidence":{"A":29,"B":2,"C":1,"U":19},"evidence_scoped":{"A":62,"B":6,"C":4,"U":35},"unknowns_count":34,"process_type":"C-41","iso":400,"seed":true},{"id":"cfs:leica-r5_leica-summicron-r50_kodak-trix400_d76@0.2.0","title":"② Leica R5 + Summicron-R 50mm f/2 + Tri-X 400 (D-76)","short":"TRI-X 400 (400TX)","film":"kodak:trix400","format":"135","frameW":36.0,"frameH":24.0,"focal":52.5,"focal_estimated":false,"fnum":8.0,"fmax":2.0,"capture_type":"AI_GENERATED","evidence":{"A":25,"B":4,"C":1,"U":20},"evidence_scoped":{"A":50,"B":13,"C":3,"U":38},"unknowns_count":37,"process_type":"B&W","iso":400,"seed":true},{"id":"cfs:wista-field45_wistar-w150_ilford-hp5plus_id11@0.2.0","title":"③ Wista 45 + 150mm f/5.6 + HP5 Plus 400 (ID-11)","short":"HP5 Plus","film":"ilford:hp5plus","format":"4x5","frameW":120.0,"frameH":98.0,"focal":150.0,"focal_estimated":false,"fnum":22.0,"fmax":5.6,"capture_type":"AI_GENERATED","evidence":{"A":20,"B":3,"C":1,"U":22},"evidence_scoped":{"A":44,"B":7,"C":4,"U":42},"unknowns_count":41,"process_type":"B&W","iso":400,"seed":true},{"id":"cfs:generic-135_standard50_fujifilm-velvia50_e6@0.2.0","title":"④ 35mm 표준 슬라이드 + Velvia 50 (E-6)","short":"Velvia 50 Professional [RVP50]","film":"fujifilm:velvia50","format":"135","frameW":36.0,"frameH":24.0,"focal":50.0,"focal_estimated":true,"fnum":8.0,"fmax":8.0,"capture_type":"AI_GENERATED","evidence":{"A":12,"B":2,"C":3,"U":14},"evidence_scoped":{"A":23,"B":4,"C":7,"U":30},"unknowns_count":30,"process_type":"E-6","iso":50,"seed":true},{"id":"cfs:wista-45dx_schneider-symmar-s150_ilford-hp5plus_id11@0.1.0","title":"③ Wista 45DX + Symmar-S 150mm f/5.6 + HP5 Plus 400 (ID-11) — 창립자 확정","short":"HP5 Plus","film":"ilford:hp5plus","format":"4x5","frameW":120.0,"frameH":98.0,"focal":150.0,"focal_estimated":false,"fnum":22.0,"fmax":5.6,"capture_type":"AI_GENERATED","evidence":{"A":0,"B":1,"C":0,"U":0},"evidence_scoped":{"A":15,"B":6,"C":5,"U":10},"unknowns_count":10,"process_type":"B&W","iso":400,"seed":false},{"id":"cfs:nikon-fm2_nikkor-50f14-ais_fujifilm-velvia50_e6@0.1.0","title":"④ Nikon FM2 + Nikkor 50mm f/1.4 AI-S + Velvia 50 (E-6) — 창립자 확정","short":"Velvia 50 Professional [RVP50]","film":"fujifilm:velvia50","format":"135","frameW":36.0,"frameH":24.0,"focal":50.0,"focal_estimated":false,"fnum":8.0,"fmax":1.4,"capture_type":"AI_GENERATED","evidence":{"A":0,"B":1,"C":0,"U":0},"evidence_scoped":{"A":15,"B":6,"C":5,"U":6},"unknowns_count":6,"process_type":"E-6","iso":50,"seed":false},{"id":"cfs:canon-new-f1_fd-50f14-ssc_kodak-portra400_c41@0.1.0","title":"⑤ Canon New F-1 + FD 50mm f/1.4 S.S.C. + Portra 400 (C-41)","short":"PORTRA 400","film":"kodak:portra400","format":"135","frameW":36.0,"frameH":24.0,"focal":50.0,"focal_estimated":false,"fnum":5.6,"fmax":1.4,"capture_type":"AI_GENERATED","evidence":{"A":0,"B":1,"C":0,"U":0},"evidence_scoped":{"A":16,"B":4,"C":4,"U":10},"unknowns_count":10,"process_type":"C-41","iso":400,"seed":false},{"id":"cfs:pentax-67_takumar-105f24_kodak-portra400_c41@0.1.0","title":"⑥ Pentax 67 + SMC Takumar 105mm f/2.4 + Portra 400 (C-41)","short":"PORTRA 400","film":"kodak:portra400","format":"120","frameW":70.0,"frameH":56.0,"focal":105.0,"focal_estimated":false,"fnum":8.0,"fmax":2.4,"capture_type":"AI_GENERATED","evidence":{"A":0,"B":1,"C":0,"U":0},"evidence_scoped":{"A":11,"B":6,"C":5,"U":11},"unknowns_count":11,"process_type":"C-41","iso":400,"seed":false},{"id":"cfs:mamiya-rb67-pro-s_sekor-c90f38_kodak-trix400_d76@0.1.0","title":"⑦ Mamiya RB67 Pro-S + Sekor C 90mm f/3.8 + Tri-X 400 (D-76)","short":"TRI-X 400 (400TX)","film":"kodak:trix400","format":"120","frameW":68.4,"frameH":56.0,"focal":90.0,"focal_estimated":false,"fnum":11.0,"fmax":3.8,"capture_type":"AI_GENERATED","evidence":{"A":0,"B":1,"C":0,"U":0},"evidence_scoped":{"A":16,"B":4,"C":1,"U":10},"unknowns_count":10,"process_type":"B&W","iso":400,"seed":false},{"id":"cfs:rolleiflex-28f_planar-80f28_fujifilm-velvia50_e6@0.1.0","title":"⑧ Rolleiflex 2.8F + Planar 80mm f/2.8 + Velvia 50 (E-6)","short":"Velvia 50 Professional [RVP50]","film":"fujifilm:velvia50","format":"120","frameW":56.0,"frameH":56.0,"focal":80.0,"focal_estimated":false,"fnum":8.0,"fmax":2.8,"capture_type":"AI_GENERATED","evidence":{"A":0,"B":1,"C":0,"U":0},"evidence_scoped":{"A":10,"B":7,"C":4,"U":9},"unknowns_count":9,"process_type":"E-6","iso":50,"seed":false}],"films":{"kodak:portra400":{"id":"kodak:portra400","kind":"C41","mono":false,"curve_grade":"A","curve_method":"Kodak PDF 벡터 경로 추출(PyMuPDF get_drawings → 플롯 프레임·축 범위로 좌표 환산, 보간 없음)","gamma":2.15,"sat":0.94,"warm":0.012,"halation":0.22,"halation_grade":"C","rms":11.0,"rms_grade":"C","rms_note":"제조사가 RMS를 공표하지 않는다(U 아님, 추정 C). 실측 대조 전.","simulation_class":"APPROXIMATION","source_ids":["S4"],"u_paths":[],"estimates":[],"x0":-3.6,"dx":0.007602862254025045,"n":560,"xmid":-1.1917,"dmin":[0.8666,0.646,0.2193],"dmax":[2.9834,2.3504,1.955],"dmid":[1.9208,1.502,1.023],"span":[1.1444,0.995,0.976],"lut":[[0.8666,0.8666,0.8666,0.8666,0.8666,0.8666,0.8666,0.8666,0.8666,0.8666,0.8666,0.8668,0.8672,0.8676,0.868,0.8683,0.8687,0.8691,0.8697,0.8703,0.8709,0.8715,0.8721,0.8727,0.8732,0.8736,0.874,0.8744,0.8748,0.8752,0.8757,0.8764,0.8771,0.8781,0.8792,0.8807,0.8823,0.8842,0.8864,0.8889,0.8914,0.894,0.8967,0.8995,0.9027,0.9063,0.9099,0.9138,0.9181,0.9224,0.927,0.9323,0.9377,0.9434,0.9498,0.9564,0.9633,0.9702,0.9772,0.9842,0.9917,0.9994,1.0074,1.0156,1.0238,1.0322,1.0407,1.0493,1.0581,1.067,1.0759,1.0853,1.0947,1.1041,1.1133,1.1225,1.1318,1.1412,1.1507,1.1602,1.1697,1.1792,1.1887,1.1982,1.2077,1.2172,1.2267,1.2362,1.2457,1.2552,1.2647,1.2742,1.2837,1.2932,1.3028,1.3123,1.3218,1.3313,1.3408,1.3503,1.3598,1.3693,1.3788,1.3883,1.3979,1.4075,1.417,1.4266,1.4361,1.4457,1.4553,1.4648,1.4744,1.4839,1.4935,1.5031,1.5126,1.5222,1.5319,1.5415,1.5511,1.5607,1.5703,1.5799,1.5895,1.5991,1.6087,1.6183,1.6279,1.6375,1.6471,1.6567,1.6663,1.676,1.6856,1.6952,1.7048,1.7144,1.724,1.7336,1.7432,1.7528,1.7624,1.772,1.7817,1.7914,1.801,1.8107,1.8203,1.83,1.8396,1.8493,1.859,1.8686,1.8783,1.8879,1.8976,1.9073,1.917,1.9267,1.9364,1.9462,1.9559,1.9656,1.9753,1.985,1.9947,2.0044,2.0141,2.0238,2.0336,2.0433,2.0531,2.0628,2.0726,2.0824,2.0921,2.1019,2.1116,2.1214,2.1312,2.1409,2.1506,2.1603,2.1701,2.1798,2.1895,2.1992,2.2089,2.2186,2.2283,2.238,2.2477,2.2574,2.2671,2.2768,2.2865,2.2962,2.3059,2.3156,2.3253,2.335,2.3447,2.3544,2.3641,2.3738,2.3835,2.3932,2.403,2.4128,2.4226,2.4324,2.4422,2.452,2.4618,2.4716,2.4813,2.491,2.5007,2.5104,2.5201,2.5299,2.5397,2.5496,2.5595,2.5694,2.5793,2.5892,2.5991,2.609,2.619,2.6289,2.6388,2.6487,2.6585,2.6684,2.6782,2.688,2.6978,2.7076,2.7174,2.7272,2.737,2.7468,2.7566,2.7664,2.7762,2.786,2.7958,2.8056,2.8154,2.8253,2.8351,2.8449,2.8548,2.8646,2.8745,2.8844,2.8943,2.9042,2.9142,2.9241,2.934,2.9439,2.9537,2.9636,2.9733,2.9826,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834],[0.646,0.646,0.646,0.646,0.646,0.646,0.646,0.646,0.646,0.646,0.6461,0.6461,0.6463,0.6465,0.6467,0.6469,0.6471,0.6473,0.6477,0.6481,0.6485,0.6489,0.6493,0.6497,0.6502,0.6507,0.6513,0.6519,0.6525,0.6531,0.6537,0.6543,0.6549,0.6555,0.6561,0.6567,0.6573,0.658,0.6587,0.6595,0.6603,0.6611,0.6619,0.6627,0.6635,0.6643,0.6651,0.6664,0.6683,0.6702,0.6724,0.675,0.6777,0.6805,0.6835,0.6867,0.6899,0.6936,0.6973,0.7012,0.7055,0.7101,0.7149,0.7199,0.7252,0.7308,0.7366,0.7427,0.7495,0.7563,0.7631,0.7698,0.7764,0.7831,0.7907,0.7983,0.8059,0.8138,0.8218,0.8298,0.838,0.8462,0.8544,0.8629,0.8715,0.8803,0.8891,0.8978,0.9064,0.915,0.9236,0.9321,0.9406,0.9491,0.9576,0.9661,0.9747,0.9832,0.9917,1.0002,1.0087,1.0173,1.0258,1.0343,1.0427,1.0512,1.0597,1.0681,1.0766,1.0851,1.0935,1.102,1.1104,1.1189,1.1274,1.1358,1.1443,1.1528,1.1613,1.1699,1.1784,1.1869,1.1954,1.2039,1.2124,1.2209,1.2295,1.238,1.2465,1.255,1.2633,1.2716,1.2799,1.2883,1.2966,1.3049,1.3132,1.3215,1.3299,1.3382,1.3465,1.3548,1.3632,1.3716,1.3801,1.3885,1.397,1.4055,1.4139,1.4224,1.4308,1.4393,1.4478,1.4562,1.4647,1.4732,1.4817,1.4902,1.4987,1.5072,1.5157,1.5243,1.5327,1.541,1.5494,1.5577,1.566,1.5743,1.5826,1.591,1.5993,1.6077,1.6161,1.6244,1.6328,1.6412,1.6495,1.6579,1.6663,1.6746,1.683,1.6913,1.6997,1.708,1.7163,1.7246,1.733,1.7413,1.7496,1.7579,1.7662,1.7745,1.7828,1.7912,1.7995,1.8079,1.8164,1.8249,1.8334,1.8419,1.8504,1.8589,1.8673,1.8756,1.884,1.8923,1.9006,1.9089,1.9172,1.9257,1.9341,1.9425,1.9509,1.9593,1.9677,1.976,1.9841,1.9922,2.0003,2.0084,2.0166,2.0247,2.0329,2.0411,2.0493,2.0576,2.0658,2.074,2.0822,2.0904,2.0987,2.1069,2.1151,2.1233,2.1316,2.1398,2.1482,2.1565,2.1648,2.1731,2.1814,2.1897,2.1981,2.2064,2.2147,2.223,2.2314,2.2397,2.2479,2.2562,2.2645,2.2727,2.281,2.2893,2.2975,2.3058,2.3141,2.3223,2.3306,2.3389,2.3454,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504],[0.2193,0.2193,0.2193,0.2193,0.2193,0.2193,0.2193,0.2193,0.2193,0.2193,0.2193,0.2195,0.2199,0.2203,0.2207,0.2211,0.2215,0.2219,0.2223,0.2227,0.2231,0.2235,0.2238,0.2242,0.2248,0.2253,0.2259,0.2265,0.2271,0.2277,0.2283,0.2289,0.2295,0.2301,0.2307,0.2313,0.2319,0.2325,0.2333,0.2341,0.2348,0.2353,0.2357,0.2361,0.2367,0.2375,0.2383,0.2394,0.241,0.2425,0.2443,0.2465,0.2488,0.2512,0.2539,0.2567,0.2595,0.2625,0.2655,0.2687,0.2723,0.2763,0.2807,0.2854,0.2902,0.2954,0.3009,0.3066,0.313,0.3194,0.3258,0.332,0.3383,0.3446,0.3518,0.359,0.3662,0.3737,0.3813,0.3889,0.3967,0.4045,0.4123,0.4204,0.4286,0.437,0.4453,0.4533,0.4612,0.469,0.4768,0.4845,0.4922,0.4999,0.5077,0.5154,0.5231,0.5309,0.5386,0.5463,0.554,0.5618,0.5695,0.5773,0.5851,0.593,0.6009,0.6087,0.6166,0.6245,0.6323,0.6402,0.6481,0.6559,0.6638,0.6717,0.6796,0.6875,0.6954,0.7033,0.7112,0.7191,0.7271,0.7351,0.7433,0.7514,0.7595,0.7676,0.7757,0.7838,0.7918,0.7997,0.8076,0.8155,0.8235,0.8314,0.8394,0.8475,0.8556,0.8637,0.8719,0.88,0.8881,0.8963,0.9045,0.9127,0.9209,0.9292,0.9374,0.9456,0.9539,0.9623,0.9706,0.9789,0.9872,0.9955,1.0037,1.0118,1.0199,1.028,1.0361,1.0443,1.0525,1.0608,1.0691,1.0774,1.0857,1.0941,1.1024,1.1107,1.1191,1.1274,1.1358,1.1442,1.1525,1.1609,1.1693,1.1776,1.186,1.1943,1.2027,1.2111,1.2195,1.228,1.2366,1.2451,1.2536,1.2621,1.2706,1.2792,1.2877,1.2962,1.3047,1.3132,1.3217,1.3302,1.3387,1.3473,1.3558,1.3643,1.3728,1.3813,1.3898,1.3983,1.4069,1.4154,1.4239,1.4324,1.4409,1.4496,1.4583,1.4669,1.4756,1.4842,1.4929,1.5016,1.5102,1.5189,1.5276,1.5362,1.5449,1.5535,1.5622,1.5708,1.5794,1.588,1.5966,1.6053,1.6139,1.6225,1.6311,1.6397,1.6483,1.657,1.6656,1.6743,1.683,1.6917,1.7004,1.7091,1.7178,1.7266,1.7353,1.744,1.7527,1.7614,1.7701,1.7788,1.7876,1.7964,1.8052,1.8141,1.8229,1.8317,1.8404,1.8492,1.8579,1.8666,1.8753,1.8841,1.8928,1.9016,1.9105,1.9194,1.9283,1.9372,1.9459,1.9543,1.955,1.955,1.955,1.955,1.955,1.955,1.955,1.955,1.955,1.955,1.955,1.955]],"lut_n":280,"lut_dx":0.015232974910394265},"kodak:trix400":{"id":"kodak:trix400","kind":"BW","mono":true,"curve_grade":"A","curve_method":"Kodak PDF 벡터 경로 추출(F-4017 p.8 도해, T-MAX 6/7/9/11분 계열 중 표준 콘트라스트 곡선)","gamma":2.2,"sat":0.0,"warm":0.0,"halation":0.12,"halation_grade":"C","rms":17.0,"rms_grade":"A","rms_note":"Kodak 표기 'fine'. 현상액이 다르면 값이 달라짐","simulation_class":"APPROXIMATION","source_ids":["S8","S15"],"u_paths":[],"estimates":[],"x0":-3.3,"dx":0.006529516994633273,"n":560,"xmid":-1.4142,"dmin":[0.3707,0.3707,0.3707],"dmax":[2.6089,2.6089,2.6089],"dmid":[1.4868,1.4868,1.4868],"span":[1.347,1.347,1.347],"lut":[[0.3707,0.3721,0.3735,0.3749,0.3765,0.378,0.3795,0.3811,0.3827,0.3844,0.3862,0.388,0.3898,0.3918,0.3939,0.396,0.3982,0.4005,0.4029,0.4053,0.4079,0.4106,0.4135,0.4165,0.4196,0.4228,0.4262,0.4298,0.4336,0.4376,0.4417,0.4459,0.4503,0.455,0.4599,0.465,0.4702,0.4756,0.4812,0.4869,0.4928,0.4989,0.5051,0.5116,0.5182,0.525,0.532,0.5391,0.5463,0.5537,0.5613,0.5691,0.577,0.585,0.5932,0.6014,0.6098,0.6183,0.627,0.6358,0.6447,0.6537,0.6629,0.6721,0.6814,0.6908,0.7004,0.7099,0.7196,0.7294,0.7391,0.7489,0.7588,0.7686,0.7787,0.7887,0.7987,0.8088,0.8189,0.8291,0.8392,0.8493,0.8594,0.8695,0.8796,0.8897,0.8997,0.9098,0.9198,0.9298,0.9398,0.9499,0.9599,0.9699,0.98,0.99,1.0001,1.0101,1.0201,1.0301,1.0401,1.0501,1.0601,1.0701,1.08,1.0899,1.0999,1.1099,1.1199,1.1299,1.1399,1.1499,1.16,1.17,1.18,1.1899,1.2,1.21,1.22,1.23,1.24,1.25,1.2601,1.2701,1.2802,1.2902,1.3002,1.3103,1.3203,1.3304,1.3404,1.3504,1.3605,1.3705,1.3806,1.3906,1.4007,1.4108,1.421,1.4312,1.4414,1.4517,1.462,1.4723,1.4826,1.493,1.5034,1.5138,1.5242,1.5346,1.545,1.5553,1.5658,1.5762,1.5866,1.5969,1.6072,1.6175,1.6277,1.6379,1.6481,1.6583,1.6684,1.6785,1.6885,1.6985,1.7084,1.7184,1.7283,1.7382,1.748,1.7578,1.7676,1.7773,1.7871,1.7968,1.8064,1.8161,1.8257,1.8352,1.8447,1.8542,1.8636,1.8731,1.8825,1.8919,1.9013,1.9105,1.9198,1.9291,1.9383,1.9474,1.9565,1.9656,1.9746,1.9835,1.9924,2.0014,2.0103,2.0191,2.0278,2.0365,2.0452,2.0538,2.0624,2.071,2.0795,2.0879,2.0964,2.1047,2.113,2.1213,2.1296,2.1379,2.1461,2.1544,2.1626,2.1709,2.1791,2.1873,2.1955,2.2037,2.2119,2.2202,2.2284,2.2365,2.2447,2.2529,2.2611,2.2693,2.2774,2.2856,2.2938,2.3019,2.3101,2.3182,2.3263,2.3344,2.3424,2.3504,2.3583,2.3663,2.3742,2.3821,2.39,2.3977,2.4054,2.4131,2.4207,2.4283,2.4359,2.4434,2.4508,2.4583,2.4656,2.4729,2.4803,2.4876,2.4949,2.5021,2.5093,2.5165,2.5236,2.5308,2.5379,2.545,2.5521,2.5592,2.5663,2.5734,2.5805,2.5875,2.5946,2.6017,2.6061,2.6089,2.6089,2.6089,2.6089,2.6089],[0.3707,0.3721,0.3735,0.3749,0.3765,0.378,0.3795,0.3811,0.3827,0.3844,0.3862,0.388,0.3898,0.3918,0.3939,0.396,0.3982,0.4005,0.4029,0.4053,0.4079,0.4106,0.4135,0.4165,0.4196,0.4228,0.4262,0.4298,0.4336,0.4376,0.4417,0.4459,0.4503,0.455,0.4599,0.465,0.4702,0.4756,0.4812,0.4869,0.4928,0.4989,0.5051,0.5116,0.5182,0.525,0.532,0.5391,0.5463,0.5537,0.5613,0.5691,0.577,0.585,0.5932,0.6014,0.6098,0.6183,0.627,0.6358,0.6447,0.6537,0.6629,0.6721,0.6814,0.6908,0.7004,0.7099,0.7196,0.7294,0.7391,0.7489,0.7588,0.7686,0.7787,0.7887,0.7987,0.8088,0.8189,0.8291,0.8392,0.8493,0.8594,0.8695,0.8796,0.8897,0.8997,0.9098,0.9198,0.9298,0.9398,0.9499,0.9599,0.9699,0.98,0.99,1.0001,1.0101,1.0201,1.0301,1.0401,1.0501,1.0601,1.0701,1.08,1.0899,1.0999,1.1099,1.1199,1.1299,1.1399,1.1499,1.16,1.17,1.18,1.1899,1.2,1.21,1.22,1.23,1.24,1.25,1.2601,1.2701,1.2802,1.2902,1.3002,1.3103,1.3203,1.3304,1.3404,1.3504,1.3605,1.3705,1.3806,1.3906,1.4007,1.4108,1.421,1.4312,1.4414,1.4517,1.462,1.4723,1.4826,1.493,1.5034,1.5138,1.5242,1.5346,1.545,1.5553,1.5658,1.5762,1.5866,1.5969,1.6072,1.6175,1.6277,1.6379,1.6481,1.6583,1.6684,1.6785,1.6885,1.6985,1.7084,1.7184,1.7283,1.7382,1.748,1.7578,1.7676,1.7773,1.7871,1.7968,1.8064,1.8161,1.8257,1.8352,1.8447,1.8542,1.8636,1.8731,1.8825,1.8919,1.9013,1.9105,1.9198,1.9291,1.9383,1.9474,1.9565,1.9656,1.9746,1.9835,1.9924,2.0014,2.0103,2.0191,2.0278,2.0365,2.0452,2.0538,2.0624,2.071,2.0795,2.0879,2.0964,2.1047,2.113,2.1213,2.1296,2.1379,2.1461,2.1544,2.1626,2.1709,2.1791,2.1873,2.1955,2.2037,2.2119,2.2202,2.2284,2.2365,2.2447,2.2529,2.2611,2.2693,2.2774,2.2856,2.2938,2.3019,2.3101,2.3182,2.3263,2.3344,2.3424,2.3504,2.3583,2.3663,2.3742,2.3821,2.39,2.3977,2.4054,2.4131,2.4207,2.4283,2.4359,2.4434,2.4508,2.4583,2.4656,2.4729,2.4803,2.4876,2.4949,2.5021,2.5093,2.5165,2.5236,2.5308,2.5379,2.545,2.5521,2.5592,2.5663,2.5734,2.5805,2.5875,2.5946,2.6017,2.6061,2.6089,2.6089,2.6089,2.6089,2.6089],[0.3707,0.3721,0.3735,0.3749,0.3765,0.378,0.3795,0.3811,0.3827,0.3844,0.3862,0.388,0.3898,0.3918,0.3939,0.396,0.3982,0.4005,0.4029,0.4053,0.4079,0.4106,0.4135,0.4165,0.4196,0.4228,0.4262,0.4298,0.4336,0.4376,0.4417,0.4459,0.4503,0.455,0.4599,0.465,0.4702,0.4756,0.4812,0.4869,0.4928,0.4989,0.5051,0.5116,0.5182,0.525,0.532,0.5391,0.5463,0.5537,0.5613,0.5691,0.577,0.585,0.5932,0.6014,0.6098,0.6183,0.627,0.6358,0.6447,0.6537,0.6629,0.6721,0.6814,0.6908,0.7004,0.7099,0.7196,0.7294,0.7391,0.7489,0.7588,0.7686,0.7787,0.7887,0.7987,0.8088,0.8189,0.8291,0.8392,0.8493,0.8594,0.8695,0.8796,0.8897,0.8997,0.9098,0.9198,0.9298,0.9398,0.9499,0.9599,0.9699,0.98,0.99,1.0001,1.0101,1.0201,1.0301,1.0401,1.0501,1.0601,1.0701,1.08,1.0899,1.0999,1.1099,1.1199,1.1299,1.1399,1.1499,1.16,1.17,1.18,1.1899,1.2,1.21,1.22,1.23,1.24,1.25,1.2601,1.2701,1.2802,1.2902,1.3002,1.3103,1.3203,1.3304,1.3404,1.3504,1.3605,1.3705,1.3806,1.3906,1.4007,1.4108,1.421,1.4312,1.4414,1.4517,1.462,1.4723,1.4826,1.493,1.5034,1.5138,1.5242,1.5346,1.545,1.5553,1.5658,1.5762,1.5866,1.5969,1.6072,1.6175,1.6277,1.6379,1.6481,1.6583,1.6684,1.6785,1.6885,1.6985,1.7084,1.7184,1.7283,1.7382,1.748,1.7578,1.7676,1.7773,1.7871,1.7968,1.8064,1.8161,1.8257,1.8352,1.8447,1.8542,1.8636,1.8731,1.8825,1.8919,1.9013,1.9105,1.9198,1.9291,1.9383,1.9474,1.9565,1.9656,1.9746,1.9835,1.9924,2.0014,2.0103,2.0191,2.0278,2.0365,2.0452,2.0538,2.0624,2.071,2.0795,2.0879,2.0964,2.1047,2.113,2.1213,2.1296,2.1379,2.1461,2.1544,2.1626,2.1709,2.1791,2.1873,2.1955,2.2037,2.2119,2.2202,2.2284,2.2365,2.2447,2.2529,2.2611,2.2693,2.2774,2.2856,2.2938,2.3019,2.3101,2.3182,2.3263,2.3344,2.3424,2.3504,2.3583,2.3663,2.3742,2.3821,2.39,2.3977,2.4054,2.4131,2.4207,2.4283,2.4359,2.4434,2.4508,2.4583,2.4656,2.4729,2.4803,2.4876,2.4949,2.5021,2.5093,2.5165,2.5236,2.5308,2.5379,2.545,2.5521,2.5592,2.5663,2.5734,2.5805,2.5875,2.5946,2.6017,2.6061,2.6089,2.6089,2.6089,2.6089,2.6089]],"lut_n":280,"lut_dx":0.013082437275985662},"ilford:hp5plus":{"id":"ilford:hp5plus","kind":"BW","mono":true,"curve_grade":"A","curve_method":"Ilford TDS p.5 도해를 300 dpi 래스터로 렌더 후 격자 자동 검출 + 열 추적","gamma":2.25,"sat":0.0,"warm":0.0,"halation":0.06,"halation_grade":"C","rms":17.5,"rms_grade":"C","rms_note":"미공표 → C. 실측 대조 전.","simulation_class":"APPROXIMATION","source_ids":["S11","S15"],"u_paths":["registry.films.ilford:hp5plus.halation"],"estimates":[],"x0":0.0,"dx":0.007871198568872988,"n":560,"xmid":2.5667,"dmin":[0.1792,0.1792,0.1792],"dmax":[2.1289,2.1289,2.1289],"dmid":[1.1544,1.1544,1.1544],"span":[1.165,1.165,1.165],"lut":[[0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1794,0.1796,0.1813,0.1824,0.1824,0.1824,0.183,0.185,0.187,0.1887,0.1887,0.19,0.1918,0.1918,0.1939,0.198,0.2001,0.2021,0.2041,0.2079,0.2112,0.213,0.2149,0.2172,0.2217,0.2241,0.2256,0.2294,0.2328,0.2358,0.2399,0.2439,0.248,0.449,0.5256,0.3081,0.2642,0.2686,0.2744,0.2799,0.2853,0.2903,0.2954,0.3006,0.3065,0.3124,0.3183,0.3229,0.3283,0.3357,0.3433,0.3506,0.3567,0.3628,0.3691,0.3768,0.3846,0.3925,0.4005,0.4084,0.4163,0.4242,0.4321,0.44,0.4483,0.4577,0.4695,0.4797,0.489,0.4969,0.5048,0.5127,0.5206,0.5306,0.5426,0.5518,0.562,0.5738,0.5855,0.5965,0.6056,0.6157,0.6262,0.6375,0.6468,0.6554,0.6674,0.6792,0.6906,0.7024,0.7142,0.7259,0.7357,0.7454,0.7554,0.7667,0.7781,0.7882,0.7978,0.8075,0.8193,0.8299,0.8397,0.8499,0.8606,0.8719,0.881,0.8905,0.9011,0.9118,0.922,0.9308,0.9412,0.9519,0.9603,0.9718,0.9853,0.9937,1.0021,1.0106,1.019,1.0291,1.0418,1.053,1.0634,1.0728,1.0827,1.0928,1.103,1.1126,1.122,1.1338,1.1444,1.154,1.1639,1.1746,1.1864,1.1953,1.2046,1.2156,1.2253,1.2347,1.2449,1.2556,1.2663,1.2749,1.2849,1.2962,1.3061,1.3161,1.326,1.3359,1.3458,1.3555,1.3655,1.3757,1.3856,1.3956,1.4055,1.4154,1.4255,1.4356,1.4439,1.4555,1.4709,1.4795,1.4874,1.4953,1.5032,1.5111,1.519,1.5322,1.5467,1.5551,1.5651,1.5761,1.5849,1.5946,1.6053,1.616,1.6259,1.6347,1.6442,1.6539,1.6638,1.6737,1.6837,1.6936,1.7035,1.7135,1.7234,1.7335,1.7438,1.7534,1.7634,1.774,1.7848,1.795,1.8036,1.8145,1.8254,1.8334,1.8437,1.8551,1.8638,1.8736,1.8844,1.8931,1.9022,1.9122,1.9221,1.932,1.942,1.955,1.9677,1.9756,1.9835,1.9914,1.9993,2.01,2.0228,2.0325,2.0425,2.0532,2.063,2.0727,2.0825,2.0917,2.1009,2.1109,2.1206,2.1287,2.1266,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258],[0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1794,0.1796,0.1813,0.1824,0.1824,0.1824,0.183,0.185,0.187,0.1887,0.1887,0.19,0.1918,0.1918,0.1939,0.198,0.2001,0.2021,0.2041,0.2079,0.2112,0.213,0.2149,0.2172,0.2217,0.2241,0.2256,0.2294,0.2328,0.2358,0.2399,0.2439,0.248,0.449,0.5256,0.3081,0.2642,0.2686,0.2744,0.2799,0.2853,0.2903,0.2954,0.3006,0.3065,0.3124,0.3183,0.3229,0.3283,0.3357,0.3433,0.3506,0.3567,0.3628,0.3691,0.3768,0.3846,0.3925,0.4005,0.4084,0.4163,0.4242,0.4321,0.44,0.4483,0.4577,0.4695,0.4797,0.489,0.4969,0.5048,0.5127,0.5206,0.5306,0.5426,0.5518,0.562,0.5738,0.5855,0.5965,0.6056,0.6157,0.6262,0.6375,0.6468,0.6554,0.6674,0.6792,0.6906,0.7024,0.7142,0.7259,0.7357,0.7454,0.7554,0.7667,0.7781,0.7882,0.7978,0.8075,0.8193,0.8299,0.8397,0.8499,0.8606,0.8719,0.881,0.8905,0.9011,0.9118,0.922,0.9308,0.9412,0.9519,0.9603,0.9718,0.9853,0.9937,1.0021,1.0106,1.019,1.0291,1.0418,1.053,1.0634,1.0728,1.0827,1.0928,1.103,1.1126,1.122,1.1338,1.1444,1.154,1.1639,1.1746,1.1864,1.1953,1.2046,1.2156,1.2253,1.2347,1.2449,1.2556,1.2663,1.2749,1.2849,1.2962,1.3061,1.3161,1.326,1.3359,1.3458,1.3555,1.3655,1.3757,1.3856,1.3956,1.4055,1.4154,1.4255,1.4356,1.4439,1.4555,1.4709,1.4795,1.4874,1.4953,1.5032,1.5111,1.519,1.5322,1.5467,1.5551,1.5651,1.5761,1.5849,1.5946,1.6053,1.616,1.6259,1.6347,1.6442,1.6539,1.6638,1.6737,1.6837,1.6936,1.7035,1.7135,1.7234,1.7335,1.7438,1.7534,1.7634,1.774,1.7848,1.795,1.8036,1.8145,1.8254,1.8334,1.8437,1.8551,1.8638,1.8736,1.8844,1.8931,1.9022,1.9122,1.9221,1.932,1.942,1.955,1.9677,1.9756,1.9835,1.9914,1.9993,2.01,2.0228,2.0325,2.0425,2.0532,2.063,2.0727,2.0825,2.0917,2.1009,2.1109,2.1206,2.1287,2.1266,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258],[0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1794,0.1796,0.1813,0.1824,0.1824,0.1824,0.183,0.185,0.187,0.1887,0.1887,0.19,0.1918,0.1918,0.1939,0.198,0.2001,0.2021,0.2041,0.2079,0.2112,0.213,0.2149,0.2172,0.2217,0.2241,0.2256,0.2294,0.2328,0.2358,0.2399,0.2439,0.248,0.449,0.5256,0.3081,0.2642,0.2686,0.2744,0.2799,0.2853,0.2903,0.2954,0.3006,0.3065,0.3124,0.3183,0.3229,0.3283,0.3357,0.3433,0.3506,0.3567,0.3628,0.3691,0.3768,0.3846,0.3925,0.4005,0.4084,0.4163,0.4242,0.4321,0.44,0.4483,0.4577,0.4695,0.4797,0.489,0.4969,0.5048,0.5127,0.5206,0.5306,0.5426,0.5518,0.562,0.5738,0.5855,0.5965,0.6056,0.6157,0.6262,0.6375,0.6468,0.6554,0.6674,0.6792,0.6906,0.7024,0.7142,0.7259,0.7357,0.7454,0.7554,0.7667,0.7781,0.7882,0.7978,0.8075,0.8193,0.8299,0.8397,0.8499,0.8606,0.8719,0.881,0.8905,0.9011,0.9118,0.922,0.9308,0.9412,0.9519,0.9603,0.9718,0.9853,0.9937,1.0021,1.0106,1.019,1.0291,1.0418,1.053,1.0634,1.0728,1.0827,1.0928,1.103,1.1126,1.122,1.1338,1.1444,1.154,1.1639,1.1746,1.1864,1.1953,1.2046,1.2156,1.2253,1.2347,1.2449,1.2556,1.2663,1.2749,1.2849,1.2962,1.3061,1.3161,1.326,1.3359,1.3458,1.3555,1.3655,1.3757,1.3856,1.3956,1.4055,1.4154,1.4255,1.4356,1.4439,1.4555,1.4709,1.4795,1.4874,1.4953,1.5032,1.5111,1.519,1.5322,1.5467,1.5551,1.5651,1.5761,1.5849,1.5946,1.6053,1.616,1.6259,1.6347,1.6442,1.6539,1.6638,1.6737,1.6837,1.6936,1.7035,1.7135,1.7234,1.7335,1.7438,1.7534,1.7634,1.774,1.7848,1.795,1.8036,1.8145,1.8254,1.8334,1.8437,1.8551,1.8638,1.8736,1.8844,1.8931,1.9022,1.9122,1.9221,1.932,1.942,1.955,1.9677,1.9756,1.9835,1.9914,1.9993,2.01,2.0228,2.0325,2.0425,2.0532,2.063,2.0727,2.0825,2.0917,2.1009,2.1109,2.1206,2.1287,2.1266,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258]],"lut_n":280,"lut_dx":0.015770609318996417},"fujifilm:velvia50":{"id":"fujifilm:velvia50","kind":"E6","mono":false,"curve_grade":"C","curve_method":"PIB p.8 도해 앵커(±0.5 logH 간격) 육안 판독 → 파라메트릭 근사 곡선","gamma":1.7,"sat":1.2,"warm":0.0,"halation":0.1,"halation_grade":"U","rms":9.0,"rms_grade":"A","rms_note":"","simulation_class":"APPROXIMATION","source_ids":["S13","S15"],"u_paths":["registry.films.fujifilm:velvia50.halation"],"estimates":["halation"],"x0":-2.9,"dx":0.006797853309481216,"n":560,"xmid":-1.4433,"dmin":[0.15,0.15,0.15],"dmax":[3.6,3.8,3.35],"dmid":[1.9414,1.9614,1.8848],"span":[2.8828,3.0035,2.7356],"lut":[[3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.5977,3.5887,3.5781,3.5668,3.5554,3.5441,3.5328,3.5214,3.5101,3.4988,3.4874,3.4761,3.4648,3.4535,3.4421,3.4308,3.4195,3.4081,3.3968,3.3855,3.3742,3.3628,3.3515,3.3402,3.3288,3.3175,3.3062,3.2948,3.2835,3.2722,3.2609,3.2495,3.2382,3.2269,3.2155,3.2042,3.1929,3.1815,3.1702,3.1589,3.1476,3.1362,3.1249,3.1136,3.0972,3.0769,3.048,3.0192,2.9904,2.9616,2.9328,2.9039,2.8751,2.8463,2.8175,2.7886,2.7598,2.731,2.7022,2.6733,2.6445,2.6157,2.5869,2.5581,2.5292,2.5004,2.4716,2.4428,2.4139,2.3851,2.3563,2.3275,2.2986,2.2698,2.241,2.2122,2.1834,2.1545,2.1257,2.0969,2.0681,2.0411,2.0158,1.9921,1.9684,1.9448,1.9211,1.8974,1.8738,1.8501,1.8265,1.8028,1.7792,1.7555,1.7318,1.7082,1.6845,1.6609,1.6372,1.6136,1.5899,1.5662,1.5426,1.5189,1.4953,1.4716,1.448,1.4243,1.4007,1.377,1.3533,1.3297,1.306,1.2824,1.2587,1.2351,1.2114,1.1877,1.165,1.1452,1.1253,1.1055,1.0856,1.0658,1.0459,1.0261,1.0062,0.9864,0.9665,0.9467,0.9268,0.907,0.8871,0.8673,0.8474,0.8276,0.8077,0.7879,0.768,0.7482,0.7283,0.7085,0.6886,0.6688,0.6489,0.6291,0.6092,0.5894,0.5695,0.5497,0.5298,0.51,0.4901,0.4703,0.4526,0.4368,0.4296,0.4225,0.4154,0.4084,0.4013,0.3942,0.3872,0.3801,0.373,0.366,0.3589,0.3518,0.3447,0.3377,0.3306,0.3235,0.3165,0.3094,0.3023,0.2953,0.2882,0.2811,0.274,0.267,0.2599,0.2528,0.2458,0.2387,0.2316,0.2246,0.2175,0.2104,0.2033,0.1963,0.1892,0.1832,0.1802,0.1788,0.1782,0.1775,0.1768,0.1761,0.1754,0.1748,0.1741,0.1734,0.1727,0.172,0.1714,0.1707,0.17,0.1693,0.1686,0.168,0.1673,0.1666,0.1659,0.1653,0.1646,0.1639,0.1632,0.1625,0.1619,0.1612,0.1605,0.1598,0.1591,0.1585,0.1578,0.1571,0.1564,0.1557,0.1551,0.1544,0.1537,0.153,0.1523,0.1517,0.151,0.1504,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15],[3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.7969,3.7851,3.7711,3.7561,3.7412,3.7262,3.7113,3.6963,3.6813,3.6664,3.6514,3.6365,3.6215,3.6066,3.5916,3.5767,3.5617,3.5467,3.5318,3.5168,3.5019,3.4869,3.472,3.457,3.4421,3.4271,3.4121,3.3972,3.3822,3.3673,3.3523,3.3374,3.3224,3.3075,3.2925,3.2775,3.2626,3.2476,3.2327,3.2177,3.2028,3.1878,3.1729,3.1579,3.1388,3.1164,3.0871,3.0577,3.0283,2.999,2.9696,2.9402,2.9109,2.8815,2.8521,2.8228,2.7934,2.764,2.7347,2.7053,2.6759,2.6466,2.6172,2.5878,2.5585,2.5291,2.4997,2.4704,2.441,2.4116,2.3823,2.3529,2.3235,2.2942,2.2648,2.2354,2.2061,2.1767,2.1473,2.118,2.0886,2.0612,2.0358,2.0121,1.9884,1.9648,1.9411,1.9174,1.8938,1.8701,1.8465,1.8228,1.7992,1.7755,1.7518,1.7282,1.7045,1.6809,1.6572,1.6336,1.6099,1.5862,1.5626,1.5389,1.5153,1.4916,1.468,1.4443,1.4207,1.397,1.3733,1.3497,1.326,1.3024,1.2787,1.2551,1.2314,1.2077,1.185,1.1648,1.1447,1.1246,1.1045,1.0844,1.0642,1.0441,1.024,1.0039,0.9838,0.9636,0.9435,0.9234,0.9033,0.8831,0.863,0.8429,0.8228,0.8027,0.7825,0.7624,0.7423,0.7222,0.7021,0.6819,0.6618,0.6417,0.6216,0.6014,0.5813,0.5612,0.5411,0.521,0.5008,0.4807,0.4627,0.4465,0.4388,0.4312,0.4236,0.4159,0.4083,0.4007,0.3931,0.3855,0.3779,0.3703,0.3626,0.355,0.3474,0.3398,0.3322,0.3246,0.317,0.3093,0.3017,0.2941,0.2865,0.2789,0.2713,0.2637,0.2561,0.2484,0.2408,0.2332,0.2256,0.218,0.2104,0.2028,0.1951,0.1875,0.1799,0.1735,0.1704,0.1692,0.1688,0.1683,0.1679,0.1674,0.167,0.1665,0.1661,0.1656,0.1652,0.1647,0.1642,0.1638,0.1633,0.1629,0.1624,0.162,0.1615,0.1611,0.1606,0.1602,0.1597,0.1593,0.1588,0.1584,0.1579,0.1574,0.157,0.1565,0.1561,0.1556,0.1552,0.1547,0.1543,0.1538,0.1534,0.1529,0.1525,0.152,0.1516,0.1511,0.1506,0.1503,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15],[3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.3485,3.3426,3.3355,3.3281,3.3206,3.3131,3.3056,3.2981,3.2907,3.2832,3.2757,3.2682,3.2608,3.2533,3.2458,3.2383,3.2308,3.2234,3.2159,3.2084,3.2009,3.1935,3.186,3.1785,3.171,3.1636,3.1561,3.1486,3.1411,3.1336,3.1262,3.1187,3.1112,3.1037,3.0963,3.0888,3.0813,3.0738,3.0663,3.0589,3.0514,3.0439,3.0364,3.029,3.0155,2.9973,2.969,2.9407,2.9125,2.8842,2.8559,2.8276,2.7993,2.7711,2.7428,2.7145,2.6862,2.658,2.6297,2.6014,2.5731,2.5448,2.5166,2.4883,2.46,2.4317,2.4034,2.3752,2.3469,2.3186,2.2903,2.262,2.2338,2.2055,2.1772,2.1489,2.1207,2.0924,2.0641,2.0358,2.0075,1.9812,1.9566,1.9337,1.9109,1.888,1.8652,1.8424,1.8195,1.7967,1.7738,1.751,1.7282,1.7053,1.6825,1.6596,1.6368,1.6139,1.5911,1.5683,1.5454,1.5226,1.4997,1.4769,1.4541,1.4312,1.4084,1.3855,1.3627,1.3399,1.317,1.2942,1.2713,1.2485,1.2257,1.2028,1.18,1.1571,1.135,1.1152,1.0953,1.0755,1.0556,1.0358,1.0159,0.9961,0.9762,0.9564,0.9365,0.9167,0.8968,0.877,0.8571,0.8373,0.8174,0.7976,0.7777,0.7579,0.738,0.7182,0.6983,0.6785,0.6586,0.6388,0.6189,0.5991,0.5792,0.5594,0.5395,0.5197,0.4998,0.48,0.4601,0.4403,0.4227,0.4069,0.4,0.3932,0.3864,0.3796,0.3728,0.366,0.3592,0.3524,0.3456,0.3388,0.332,0.3252,0.3184,0.3116,0.3048,0.298,0.2912,0.2844,0.2776,0.2708,0.264,0.2572,0.2504,0.2436,0.2368,0.23,0.2232,0.2164,0.2096,0.2028,0.196,0.1892,0.1825,0.1757,0.1689,0.1632,0.1605,0.1596,0.1594,0.1592,0.1589,0.1587,0.1585,0.1583,0.158,0.1578,0.1576,0.1573,0.1571,0.1569,0.1567,0.1564,0.1562,0.156,0.1558,0.1555,0.1553,0.1551,0.1549,0.1546,0.1544,0.1542,0.154,0.1537,0.1535,0.1533,0.153,0.1528,0.1526,0.1524,0.1521,0.1519,0.1517,0.1515,0.1512,0.151,0.1508,0.1506,0.1503,0.1501,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15]],"lut_n":280,"lut_dx":0.013620071684587813}},"camera":{"registry_id":"CFC-CAMERA-REGISTRY-v0.3","version":"0.3.0","formats":{"135":{"label":"135 · 35mm","frame_mm":{"width":36.0,"height":24.0},"aspect":1.5,"coc_mm":0.03,"mask":"3:2","grade":"B","source":"ISO 1007 규격 판형(36×24mm), 관용 허용착란원 0.030mm","note":"135 필름 한 롤의 화면. 3:2."},"6x6":{"label":"6×6 · 120","frame_mm":{"width":56.0,"height":56.0},"aspect":1.0,"coc_mm":0.053,"mask":"1:1","grade":"B","source":"120 필름 6×6 판형(56×56mm), 허용착란원 0.053mm(대각/1720 근사)","note":"롤라이플렉스 정사각 화면. 1:1."},"6x7":{"label":"6×7 · 120","frame_mm":{"width":70.0,"height":56.0},"aspect":1.25,"coc_mm":0.059,"mask":"5:4","grade":"B","source":"120 필름 6×7 판형(56×70mm), 허용착란원 0.059mm","note":"4:5에 가까운 중형 비율. 펜탁스 67 · 마미야 RB67."},"4x5":{"label":"4×5 inch","frame_mm":{"width":127.0,"height":102.0},"aspect":1.245,"coc_mm":0.11,"mask":"5:4","grade":"B","source":"4×5 시트 필름(101.6×127mm), 허용착란원 0.11mm","note":"대형 포맷. 그라운드 글래스 격자(3×3) 표시."}},"bodies":[{"id":"nikon-fm2","name":"Nikon FM2","format":"135","mount":"nikon-f","fixed_lens_id":null,"shutter_speeds":["1/4000","1/2000","1/1000","1/500","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.00025,"weight_g":540,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"기계식 1/4000, 마운트 니콘 F. 조리개 우선은 없고 완전 수동."},{"id":"canon-f1","name":"Canon F-1","format":"135","mount":"canon-fd","fixed_lens_id":null,"shutter_speeds":["1/2000","1/1000","1/500","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.0005,"weight_g":780,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"FD 마운트, 1/2000. 방진·방한 기계식."},{"id":"pentax-67","name":"Pentax 67","format":"6x7","mount":"pentax-67","fixed_lens_id":null,"shutter_speeds":["1/1000","1/500","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.001,"weight_g":1660,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"포컬플레인 1/1000, 거울 충격이 큰 중형 SLR."},{"id":"mamiya-rb67-pros","name":"Mamiya RB67 Pro-S","format":"6x7","mount":"mamiya-rb","fixed_lens_id":null,"shutter_speeds":["1/400","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.0025,"weight_g":2400,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"렌즈 셔터(1/400), 회전 백. 미러업 없이 진동이 크다."},{"id":"rolleiflex-28f","name":"Rolleiflex 2.8F","format":"6x6","mount":"rolleiflex-fixed","fixed_lens_id":"lens-80f28","shutter_speeds":["1/500","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.002,"weight_g":1200,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"교환 불가 고정 렌즈(Planar 80mm f/2.8). 렌즈 셔터 1/500."},{"id":"wista-45dx","name":"Wista 45DX","format":"4x5","mount":"linhof-board","fixed_lens_id":null,"shutter_speeds":["1/500","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.002,"weight_g":1900,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"필드 카메라. 렌즈 보드에 셔터가 붙는다. 틸트·시프트로 심도 조절 가능."}],"lenses":[{"id":"lens-35f2","name":"35mm f/2","focal_mm":35.0,"max_aperture":2.0,"min_aperture":22.0,"coverage_format":"135","mounts":["nikon-f","canon-fd"],"native_mounts":["nikon-f","canon-fd"],"grade":"B","coverage_grade":"C","source":"제조사 공개 사양(2차 문헌) · 이미지서클은 판형 설계에서 추정(C)","notes":"광각 단렌즈. 135 전용. 중형·대형에는 이미지서클이 못 미친다."},{"id":"lens-50f14","name":"50mm f/1.4","focal_mm":50.0,"max_aperture":1.4,"min_aperture":16.0,"coverage_format":"135","mounts":["nikon-f","canon-fd"],"native_mounts":["nikon-f","canon-fd"],"grade":"B","coverage_grade":"C","source":"제조사 공개 사양(2차 문헌) · 이미지서클은 판형 설계에서 추정(C)","notes":"표준 단렌즈. 최대 개방 f/1.4에서 심도가 매우 얕다."},{"id":"lens-80f28","name":"80mm f/2.8","focal_mm":80.0,"max_aperture":2.8,"min_aperture":22.0,"coverage_format":"6x6","mounts":["rolleiflex-fixed","pentax-67"],"native_mounts":["rolleiflex-fixed"],"grade":"B","coverage_grade":"C","source":"제조사 공개 사양(2차 문헌) · 이미지서클은 판형 설계에서 추정(C)","notes":"6×6 표준(플래너). 6×7 바디에는 어댑터로만 붙고 네 모서리가 덜 덮인다."},{"id":"lens-105f24","name":"105mm f/2.4","focal_mm":105.0,"max_aperture":2.4,"min_aperture":22.0,"coverage_format":"6x7","mounts":["pentax-67","mamiya-rb","linhof-board"],"native_mounts":["pentax-67"],"grade":"B","coverage_grade":"C","source":"제조사 공개 사양(2차 문헌) · 이미지서클은 판형 설계에서 추정(C)","notes":"6×7 표준 화각. 대형 보드에는 어댑터로만, 4×5에서는 화면을 못 덮는다."},{"id":"lens-150f56","name":"150mm f/5.6","focal_mm":150.0,"max_aperture":5.6,"min_aperture":22.0,"coverage_format":"4x5","mounts":["linhof-board","mamiya-rb","pentax-67"],"native_mounts":["linhof-board"],"grade":"B","coverage_grade":"C","source":"제조사 공개 사양(2차 문헌) · 이미지서클은 판형 설계에서 추정(C)","notes":"4×5 표준. 중형 바디에는 어댑터(화각이 길어짐)."}],"apertures":[1.4,1.8,2.0,2.8,3.5,4.0,5.6,8.0,11.0,16.0,22.0],"shutter_default":"1/60","films":[{"id":"kodak:portra400","name":"Kodak Portra 400","kind":"C41","iso":400,"processes":{"ra4":"native","silver":"possible","cyanotype":"possible"},"process_notes":"C-41 컬러 네거티브. RA-4가 정상 경로. 흑백 인화지·청사진은 색정보를 버리는 단색 변환(C)."},{"id":"kodak:trix400","name":"Kodak Tri-X 400","kind":"B&W","iso":400,"processes":{"ra4":"blocked","silver":"native","cyanotype":"native"},"process_notes":"흑백 네거티브에는 색정보가 없어 RA-4 컬러 인화는 성립하지 않는다(차단)."},{"id":"ilford:hp5plus","name":"Ilford HP5 Plus","kind":"B&W","iso":400,"processes":{"ra4":"blocked","silver":"native","cyanotype":"native"},"process_notes":"흑백 네거티브. 은염 인화지·청사진 모두 가능."},{"id":"fujifilm:velvia50","name":"Fujichrome Velvia 50","kind":"E6","iso":50,"processes":{"ra4":"possible","silver":"possible","cyanotype":"possible"},"process_notes":"E-6 슬라이드. RA-4 인화는 인터네거티브 공정이 필요하고(대비 손실), 흑백·청사진도 단색 변환이다."}],"processes":[{"id":"ra4","name":"RA-4 컬러 인화","type":"color","paper":"RC 광택 인화지(추정)","contrast":1.0,"tone":{"shadow":[0.0,0.0,0.0],"paper":[1.0,1.0,1.0]},"grade":"C","source":"인화지 스펙트럼·감마는 공개 데이터 부족 — 표시 정합 캘리브레이션(C)","notes":"필름 색을 그대로 인화. 컬러 네거티브의 정상 경로."},{"id":"silver","name":"Silver Gelatin 흑백","type":"mono","paper":"베릴륨 은염 인화지 · 더스톨 현상(추정)","contrast":1.06,"tone":{"shadow":[0.055,0.05,0.043],"paper":[0.96,0.945,0.91]},"grade":"C","source":"인화지 톤은 문헌 서술 기반 근사(C), 지필·현상 로트 실측 U","notes":"중성+약간 따뜻한 흑백. 음영이 살짝 갈색으로 뜬다."},{"id":"cyanotype","name":"Cyanotype 청사진","type":"mono","paper":"시안오타입(구연산철암모늄 + 페리시안화칼륨)","contrast":0.92,"tone":{"shadow":[0.043,0.11,0.29],"paper":[0.9,0.935,0.955]},"grade":"C","source":"프러시안 블루 톤은 공정 서술 기반 근사(C), 도포·노광 편차 U","notes":"짙은 프러시안 블루 → 종이 흰색. 대비가 낮고 하이라이트가 부드럽다."}],"compat":{"coverage_rank":{"135":1,"6x6":2,"6x7":3,"4x5":4},"rules":["고정 렌즈 바디(Rolleiflex 2.8F)는 지정 렌즈만 쓴다.","마운트가 native_mounts에 있으면 native, mounts에만 있으면 adapter, 어디에도 없으면 blocked.","렌즈 coverage_format의 판형 등급이 바디보다 낮으면 이미지서클 부족(coverage_warning) — 네 모서리 감광 저하를 강하게 반영한다.","필름 processes 값이 blocked인 프로세스는 선택 불가(사유 표시). possible은 경고와 함께 허용."]},"dof":{"focus_distance_mm":{"min":800,"max":100000,"default":3000},"near_zone_base":0.4,"near_zone_falloff":0.55,"blur_cap_px":26.0,"grade":"C","formula":"배경 착란원 b = f² / (N · (d − f)) [mm]; 화면 px = b / frame_width_mm · image_width_px; 근경계 Dn = d(H−f)/(H+d−2f), 원경계 Df = d(H−f)/(H−d), H = f²/(N·c)+f","note":"장면 깊이맵이 없으므로 초점점에서의 방사 거리로 심도를 흉내내는 프록시(등급 C). 실제 피사체 깊이 측정이 아니다."},"meter":{"grade":"C","note":"장면 평균 휘도(선형)를 18% 중간회색 기준으로 삼아 EV100 = log2(L/0.18) + 12 로 노출을 판정한다. 반사광 측광·필름 감도 곡선 반영은 근사다."},"evidence_rule":"등급 A 공식 / B 공인 2차 / C 추정 / U 미확인(v0.2 H-1 규칙과 동일). U에는 수치를 넣지 않는다."},"pipeline":"cfc-js/0.3.0","schema":"CFC-SCHEMA-v0.2+v0.3-camera","simulation_class":"SIMULATED","grades_note":"등급은 v0.2 시드 registry.films에서 직접 읽는다(H-1). U는 미확인(수치 추정 금지).","generated_at":"2026-12-10","camera_note":"카메라 모드 기기·판형·프로세스는 CFC-CAMERA-REGISTRY-v0.3(단일 출처). 필름 현상 계수는 여전히 v0.2 시드 registry.films(H-1)."}</script>
+<script id="cfc-data" type="application/json">{"profiles":[{"id":"cfs:hasselblad-503cw_zeiss-planar-cf80_kodak-portra400_c41@0.2.0","title":"① Hasselblad 503CW + Planar CF 80mm f/2.8 + Portra 400 (C-41)","short":"PORTRA 400","film":"kodak:portra400","format":"120","frameW":56.5,"frameH":56.5,"focal":81.2,"focal_estimated":false,"fnum":8.0,"fmax":2.8,"capture_type":"AI_GENERATED","evidence":{"A":29,"B":2,"C":1,"U":19},"evidence_scoped":{"A":62,"B":6,"C":4,"U":35},"unknowns_count":34,"process_type":"C-41","iso":400,"seed":true},{"id":"cfs:leica-r5_leica-summicron-r50_kodak-trix400_d76@0.2.0","title":"② Leica R5 + Summicron-R 50mm f/2 + Tri-X 400 (D-76)","short":"TRI-X 400 (400TX)","film":"kodak:trix400","format":"135","frameW":36.0,"frameH":24.0,"focal":52.5,"focal_estimated":false,"fnum":8.0,"fmax":2.0,"capture_type":"AI_GENERATED","evidence":{"A":25,"B":4,"C":1,"U":20},"evidence_scoped":{"A":50,"B":13,"C":3,"U":38},"unknowns_count":37,"process_type":"B&W","iso":400,"seed":true},{"id":"cfs:wista-field45_wistar-w150_ilford-hp5plus_id11@0.2.0","title":"③ Wista 45 + 150mm f/5.6 + HP5 Plus 400 (ID-11)","short":"HP5 Plus","film":"ilford:hp5plus","format":"4x5","frameW":120.0,"frameH":98.0,"focal":150.0,"focal_estimated":false,"fnum":22.0,"fmax":5.6,"capture_type":"AI_GENERATED","evidence":{"A":20,"B":3,"C":1,"U":22},"evidence_scoped":{"A":44,"B":7,"C":4,"U":42},"unknowns_count":41,"process_type":"B&W","iso":400,"seed":true},{"id":"cfs:generic-135_standard50_fujifilm-velvia50_e6@0.2.0","title":"④ 35mm 표준 슬라이드 + Velvia 50 (E-6)","short":"Velvia 50 Professional [RVP50]","film":"fujifilm:velvia50","format":"135","frameW":36.0,"frameH":24.0,"focal":50.0,"focal_estimated":true,"fnum":8.0,"fmax":8.0,"capture_type":"AI_GENERATED","evidence":{"A":12,"B":2,"C":3,"U":14},"evidence_scoped":{"A":23,"B":4,"C":7,"U":30},"unknowns_count":30,"process_type":"E-6","iso":50,"seed":true},{"id":"cfs:wista-45dx_schneider-symmar-s150_ilford-hp5plus_id11@0.1.0","title":"③ Wista 45DX + Symmar-S 150mm f/5.6 + HP5 Plus 400 (ID-11) — 창립자 확정","short":"HP5 Plus","film":"ilford:hp5plus","format":"4x5","frameW":120.0,"frameH":98.0,"focal":150.0,"focal_estimated":false,"fnum":22.0,"fmax":5.6,"capture_type":"AI_GENERATED","evidence":{"A":0,"B":1,"C":0,"U":0},"evidence_scoped":{"A":15,"B":6,"C":5,"U":10},"unknowns_count":10,"process_type":"B&W","iso":400,"seed":false},{"id":"cfs:nikon-fm2_nikkor-50f14-ais_fujifilm-velvia50_e6@0.1.0","title":"④ Nikon FM2 + Nikkor 50mm f/1.4 AI-S + Velvia 50 (E-6) — 창립자 확정","short":"Velvia 50 Professional [RVP50]","film":"fujifilm:velvia50","format":"135","frameW":36.0,"frameH":24.0,"focal":50.0,"focal_estimated":false,"fnum":8.0,"fmax":1.4,"capture_type":"AI_GENERATED","evidence":{"A":0,"B":1,"C":0,"U":0},"evidence_scoped":{"A":15,"B":6,"C":5,"U":6},"unknowns_count":6,"process_type":"E-6","iso":50,"seed":false},{"id":"cfs:canon-new-f1_fd-50f14-ssc_kodak-portra400_c41@0.1.0","title":"⑤ Canon New F-1 + FD 50mm f/1.4 S.S.C. + Portra 400 (C-41)","short":"PORTRA 400","film":"kodak:portra400","format":"135","frameW":36.0,"frameH":24.0,"focal":50.0,"focal_estimated":false,"fnum":5.6,"fmax":1.4,"capture_type":"AI_GENERATED","evidence":{"A":0,"B":1,"C":0,"U":0},"evidence_scoped":{"A":16,"B":4,"C":4,"U":10},"unknowns_count":10,"process_type":"C-41","iso":400,"seed":false},{"id":"cfs:pentax-67_takumar-105f24_kodak-portra400_c41@0.1.0","title":"⑥ Pentax 67 + SMC Takumar 105mm f/2.4 + Portra 400 (C-41)","short":"PORTRA 400","film":"kodak:portra400","format":"120","frameW":70.0,"frameH":56.0,"focal":105.0,"focal_estimated":false,"fnum":8.0,"fmax":2.4,"capture_type":"AI_GENERATED","evidence":{"A":0,"B":1,"C":0,"U":0},"evidence_scoped":{"A":11,"B":6,"C":5,"U":11},"unknowns_count":11,"process_type":"C-41","iso":400,"seed":false},{"id":"cfs:mamiya-rb67-pro-s_sekor-c90f38_kodak-trix400_d76@0.1.0","title":"⑦ Mamiya RB67 Pro-S + Sekor C 90mm f/3.8 + Tri-X 400 (D-76)","short":"TRI-X 400 (400TX)","film":"kodak:trix400","format":"120","frameW":68.4,"frameH":56.0,"focal":90.0,"focal_estimated":false,"fnum":11.0,"fmax":3.8,"capture_type":"AI_GENERATED","evidence":{"A":0,"B":1,"C":0,"U":0},"evidence_scoped":{"A":16,"B":4,"C":1,"U":10},"unknowns_count":10,"process_type":"B&W","iso":400,"seed":false},{"id":"cfs:rolleiflex-28f_planar-80f28_fujifilm-velvia50_e6@0.1.0","title":"⑧ Rolleiflex 2.8F + Planar 80mm f/2.8 + Velvia 50 (E-6)","short":"Velvia 50 Professional [RVP50]","film":"fujifilm:velvia50","format":"120","frameW":56.0,"frameH":56.0,"focal":80.0,"focal_estimated":false,"fnum":8.0,"fmax":2.8,"capture_type":"AI_GENERATED","evidence":{"A":0,"B":1,"C":0,"U":0},"evidence_scoped":{"A":10,"B":7,"C":4,"U":9},"unknowns_count":9,"process_type":"E-6","iso":50,"seed":false}],"films":{"kodak:portra400":{"id":"kodak:portra400","kind":"C41","mono":false,"curve_grade":"A","curve_method":"Kodak PDF 벡터 경로 추출(PyMuPDF get_drawings → 플롯 프레임·축 범위로 좌표 환산, 보간 없음)","gamma":2.15,"sat":0.94,"warm":0.012,"halation":0.22,"halation_grade":"C","rms":11.0,"rms_grade":"C","rms_note":"제조사가 RMS를 공표하지 않는다(U 아님, 추정 C). 실측 대조 전.","simulation_class":"APPROXIMATION","source_ids":["S4"],"u_paths":[],"estimates":[],"x0":-3.6,"dx":0.007602862254025045,"n":560,"xmid":-1.1917,"dmin":[0.8666,0.646,0.2193],"dmax":[2.9834,2.3504,1.955],"dmid":[1.9208,1.502,1.023],"span":[1.1444,0.995,0.976],"lut":[[0.8666,0.8666,0.8666,0.8666,0.8666,0.8666,0.8666,0.8666,0.8666,0.8666,0.8666,0.8668,0.8672,0.8676,0.868,0.8683,0.8687,0.8691,0.8697,0.8703,0.8709,0.8715,0.8721,0.8727,0.8732,0.8736,0.874,0.8744,0.8748,0.8752,0.8757,0.8764,0.8771,0.8781,0.8792,0.8807,0.8823,0.8842,0.8864,0.8889,0.8914,0.894,0.8967,0.8995,0.9027,0.9063,0.9099,0.9138,0.9181,0.9224,0.927,0.9323,0.9377,0.9434,0.9498,0.9564,0.9633,0.9702,0.9772,0.9842,0.9917,0.9994,1.0074,1.0156,1.0238,1.0322,1.0407,1.0493,1.0581,1.067,1.0759,1.0853,1.0947,1.1041,1.1133,1.1225,1.1318,1.1412,1.1507,1.1602,1.1697,1.1792,1.1887,1.1982,1.2077,1.2172,1.2267,1.2362,1.2457,1.2552,1.2647,1.2742,1.2837,1.2932,1.3028,1.3123,1.3218,1.3313,1.3408,1.3503,1.3598,1.3693,1.3788,1.3883,1.3979,1.4075,1.417,1.4266,1.4361,1.4457,1.4553,1.4648,1.4744,1.4839,1.4935,1.5031,1.5126,1.5222,1.5319,1.5415,1.5511,1.5607,1.5703,1.5799,1.5895,1.5991,1.6087,1.6183,1.6279,1.6375,1.6471,1.6567,1.6663,1.676,1.6856,1.6952,1.7048,1.7144,1.724,1.7336,1.7432,1.7528,1.7624,1.772,1.7817,1.7914,1.801,1.8107,1.8203,1.83,1.8396,1.8493,1.859,1.8686,1.8783,1.8879,1.8976,1.9073,1.917,1.9267,1.9364,1.9462,1.9559,1.9656,1.9753,1.985,1.9947,2.0044,2.0141,2.0238,2.0336,2.0433,2.0531,2.0628,2.0726,2.0824,2.0921,2.1019,2.1116,2.1214,2.1312,2.1409,2.1506,2.1603,2.1701,2.1798,2.1895,2.1992,2.2089,2.2186,2.2283,2.238,2.2477,2.2574,2.2671,2.2768,2.2865,2.2962,2.3059,2.3156,2.3253,2.335,2.3447,2.3544,2.3641,2.3738,2.3835,2.3932,2.403,2.4128,2.4226,2.4324,2.4422,2.452,2.4618,2.4716,2.4813,2.491,2.5007,2.5104,2.5201,2.5299,2.5397,2.5496,2.5595,2.5694,2.5793,2.5892,2.5991,2.609,2.619,2.6289,2.6388,2.6487,2.6585,2.6684,2.6782,2.688,2.6978,2.7076,2.7174,2.7272,2.737,2.7468,2.7566,2.7664,2.7762,2.786,2.7958,2.8056,2.8154,2.8253,2.8351,2.8449,2.8548,2.8646,2.8745,2.8844,2.8943,2.9042,2.9142,2.9241,2.934,2.9439,2.9537,2.9636,2.9733,2.9826,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834,2.9834],[0.646,0.646,0.646,0.646,0.646,0.646,0.646,0.646,0.646,0.646,0.6461,0.6461,0.6463,0.6465,0.6467,0.6469,0.6471,0.6473,0.6477,0.6481,0.6485,0.6489,0.6493,0.6497,0.6502,0.6507,0.6513,0.6519,0.6525,0.6531,0.6537,0.6543,0.6549,0.6555,0.6561,0.6567,0.6573,0.658,0.6587,0.6595,0.6603,0.6611,0.6619,0.6627,0.6635,0.6643,0.6651,0.6664,0.6683,0.6702,0.6724,0.675,0.6777,0.6805,0.6835,0.6867,0.6899,0.6936,0.6973,0.7012,0.7055,0.7101,0.7149,0.7199,0.7252,0.7308,0.7366,0.7427,0.7495,0.7563,0.7631,0.7698,0.7764,0.7831,0.7907,0.7983,0.8059,0.8138,0.8218,0.8298,0.838,0.8462,0.8544,0.8629,0.8715,0.8803,0.8891,0.8978,0.9064,0.915,0.9236,0.9321,0.9406,0.9491,0.9576,0.9661,0.9747,0.9832,0.9917,1.0002,1.0087,1.0173,1.0258,1.0343,1.0427,1.0512,1.0597,1.0681,1.0766,1.0851,1.0935,1.102,1.1104,1.1189,1.1274,1.1358,1.1443,1.1528,1.1613,1.1699,1.1784,1.1869,1.1954,1.2039,1.2124,1.2209,1.2295,1.238,1.2465,1.255,1.2633,1.2716,1.2799,1.2883,1.2966,1.3049,1.3132,1.3215,1.3299,1.3382,1.3465,1.3548,1.3632,1.3716,1.3801,1.3885,1.397,1.4055,1.4139,1.4224,1.4308,1.4393,1.4478,1.4562,1.4647,1.4732,1.4817,1.4902,1.4987,1.5072,1.5157,1.5243,1.5327,1.541,1.5494,1.5577,1.566,1.5743,1.5826,1.591,1.5993,1.6077,1.6161,1.6244,1.6328,1.6412,1.6495,1.6579,1.6663,1.6746,1.683,1.6913,1.6997,1.708,1.7163,1.7246,1.733,1.7413,1.7496,1.7579,1.7662,1.7745,1.7828,1.7912,1.7995,1.8079,1.8164,1.8249,1.8334,1.8419,1.8504,1.8589,1.8673,1.8756,1.884,1.8923,1.9006,1.9089,1.9172,1.9257,1.9341,1.9425,1.9509,1.9593,1.9677,1.976,1.9841,1.9922,2.0003,2.0084,2.0166,2.0247,2.0329,2.0411,2.0493,2.0576,2.0658,2.074,2.0822,2.0904,2.0987,2.1069,2.1151,2.1233,2.1316,2.1398,2.1482,2.1565,2.1648,2.1731,2.1814,2.1897,2.1981,2.2064,2.2147,2.223,2.2314,2.2397,2.2479,2.2562,2.2645,2.2727,2.281,2.2893,2.2975,2.3058,2.3141,2.3223,2.3306,2.3389,2.3454,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504,2.3504],[0.2193,0.2193,0.2193,0.2193,0.2193,0.2193,0.2193,0.2193,0.2193,0.2193,0.2193,0.2195,0.2199,0.2203,0.2207,0.2211,0.2215,0.2219,0.2223,0.2227,0.2231,0.2235,0.2238,0.2242,0.2248,0.2253,0.2259,0.2265,0.2271,0.2277,0.2283,0.2289,0.2295,0.2301,0.2307,0.2313,0.2319,0.2325,0.2333,0.2341,0.2348,0.2353,0.2357,0.2361,0.2367,0.2375,0.2383,0.2394,0.241,0.2425,0.2443,0.2465,0.2488,0.2512,0.2539,0.2567,0.2595,0.2625,0.2655,0.2687,0.2723,0.2763,0.2807,0.2854,0.2902,0.2954,0.3009,0.3066,0.313,0.3194,0.3258,0.332,0.3383,0.3446,0.3518,0.359,0.3662,0.3737,0.3813,0.3889,0.3967,0.4045,0.4123,0.4204,0.4286,0.437,0.4453,0.4533,0.4612,0.469,0.4768,0.4845,0.4922,0.4999,0.5077,0.5154,0.5231,0.5309,0.5386,0.5463,0.554,0.5618,0.5695,0.5773,0.5851,0.593,0.6009,0.6087,0.6166,0.6245,0.6323,0.6402,0.6481,0.6559,0.6638,0.6717,0.6796,0.6875,0.6954,0.7033,0.7112,0.7191,0.7271,0.7351,0.7433,0.7514,0.7595,0.7676,0.7757,0.7838,0.7918,0.7997,0.8076,0.8155,0.8235,0.8314,0.8394,0.8475,0.8556,0.8637,0.8719,0.88,0.8881,0.8963,0.9045,0.9127,0.9209,0.9292,0.9374,0.9456,0.9539,0.9623,0.9706,0.9789,0.9872,0.9955,1.0037,1.0118,1.0199,1.028,1.0361,1.0443,1.0525,1.0608,1.0691,1.0774,1.0857,1.0941,1.1024,1.1107,1.1191,1.1274,1.1358,1.1442,1.1525,1.1609,1.1693,1.1776,1.186,1.1943,1.2027,1.2111,1.2195,1.228,1.2366,1.2451,1.2536,1.2621,1.2706,1.2792,1.2877,1.2962,1.3047,1.3132,1.3217,1.3302,1.3387,1.3473,1.3558,1.3643,1.3728,1.3813,1.3898,1.3983,1.4069,1.4154,1.4239,1.4324,1.4409,1.4496,1.4583,1.4669,1.4756,1.4842,1.4929,1.5016,1.5102,1.5189,1.5276,1.5362,1.5449,1.5535,1.5622,1.5708,1.5794,1.588,1.5966,1.6053,1.6139,1.6225,1.6311,1.6397,1.6483,1.657,1.6656,1.6743,1.683,1.6917,1.7004,1.7091,1.7178,1.7266,1.7353,1.744,1.7527,1.7614,1.7701,1.7788,1.7876,1.7964,1.8052,1.8141,1.8229,1.8317,1.8404,1.8492,1.8579,1.8666,1.8753,1.8841,1.8928,1.9016,1.9105,1.9194,1.9283,1.9372,1.9459,1.9543,1.955,1.955,1.955,1.955,1.955,1.955,1.955,1.955,1.955,1.955,1.955,1.955]],"lut_n":280,"lut_dx":0.015232974910394265},"kodak:trix400":{"id":"kodak:trix400","kind":"BW","mono":true,"curve_grade":"A","curve_method":"Kodak PDF 벡터 경로 추출(F-4017 p.8 도해, T-MAX 6/7/9/11분 계열 중 표준 콘트라스트 곡선)","gamma":2.2,"sat":0.0,"warm":0.0,"halation":0.12,"halation_grade":"C","rms":17.0,"rms_grade":"A","rms_note":"Kodak 표기 'fine'. 현상액이 다르면 값이 달라짐","simulation_class":"APPROXIMATION","source_ids":["S8","S15"],"u_paths":[],"estimates":[],"x0":-3.3,"dx":0.006529516994633273,"n":560,"xmid":-1.4142,"dmin":[0.3707,0.3707,0.3707],"dmax":[2.6089,2.6089,2.6089],"dmid":[1.4868,1.4868,1.4868],"span":[1.347,1.347,1.347],"lut":[[0.3707,0.3721,0.3735,0.3749,0.3765,0.378,0.3795,0.3811,0.3827,0.3844,0.3862,0.388,0.3898,0.3918,0.3939,0.396,0.3982,0.4005,0.4029,0.4053,0.4079,0.4106,0.4135,0.4165,0.4196,0.4228,0.4262,0.4298,0.4336,0.4376,0.4417,0.4459,0.4503,0.455,0.4599,0.465,0.4702,0.4756,0.4812,0.4869,0.4928,0.4989,0.5051,0.5116,0.5182,0.525,0.532,0.5391,0.5463,0.5537,0.5613,0.5691,0.577,0.585,0.5932,0.6014,0.6098,0.6183,0.627,0.6358,0.6447,0.6537,0.6629,0.6721,0.6814,0.6908,0.7004,0.7099,0.7196,0.7294,0.7391,0.7489,0.7588,0.7686,0.7787,0.7887,0.7987,0.8088,0.8189,0.8291,0.8392,0.8493,0.8594,0.8695,0.8796,0.8897,0.8997,0.9098,0.9198,0.9298,0.9398,0.9499,0.9599,0.9699,0.98,0.99,1.0001,1.0101,1.0201,1.0301,1.0401,1.0501,1.0601,1.0701,1.08,1.0899,1.0999,1.1099,1.1199,1.1299,1.1399,1.1499,1.16,1.17,1.18,1.1899,1.2,1.21,1.22,1.23,1.24,1.25,1.2601,1.2701,1.2802,1.2902,1.3002,1.3103,1.3203,1.3304,1.3404,1.3504,1.3605,1.3705,1.3806,1.3906,1.4007,1.4108,1.421,1.4312,1.4414,1.4517,1.462,1.4723,1.4826,1.493,1.5034,1.5138,1.5242,1.5346,1.545,1.5553,1.5658,1.5762,1.5866,1.5969,1.6072,1.6175,1.6277,1.6379,1.6481,1.6583,1.6684,1.6785,1.6885,1.6985,1.7084,1.7184,1.7283,1.7382,1.748,1.7578,1.7676,1.7773,1.7871,1.7968,1.8064,1.8161,1.8257,1.8352,1.8447,1.8542,1.8636,1.8731,1.8825,1.8919,1.9013,1.9105,1.9198,1.9291,1.9383,1.9474,1.9565,1.9656,1.9746,1.9835,1.9924,2.0014,2.0103,2.0191,2.0278,2.0365,2.0452,2.0538,2.0624,2.071,2.0795,2.0879,2.0964,2.1047,2.113,2.1213,2.1296,2.1379,2.1461,2.1544,2.1626,2.1709,2.1791,2.1873,2.1955,2.2037,2.2119,2.2202,2.2284,2.2365,2.2447,2.2529,2.2611,2.2693,2.2774,2.2856,2.2938,2.3019,2.3101,2.3182,2.3263,2.3344,2.3424,2.3504,2.3583,2.3663,2.3742,2.3821,2.39,2.3977,2.4054,2.4131,2.4207,2.4283,2.4359,2.4434,2.4508,2.4583,2.4656,2.4729,2.4803,2.4876,2.4949,2.5021,2.5093,2.5165,2.5236,2.5308,2.5379,2.545,2.5521,2.5592,2.5663,2.5734,2.5805,2.5875,2.5946,2.6017,2.6061,2.6089,2.6089,2.6089,2.6089,2.6089],[0.3707,0.3721,0.3735,0.3749,0.3765,0.378,0.3795,0.3811,0.3827,0.3844,0.3862,0.388,0.3898,0.3918,0.3939,0.396,0.3982,0.4005,0.4029,0.4053,0.4079,0.4106,0.4135,0.4165,0.4196,0.4228,0.4262,0.4298,0.4336,0.4376,0.4417,0.4459,0.4503,0.455,0.4599,0.465,0.4702,0.4756,0.4812,0.4869,0.4928,0.4989,0.5051,0.5116,0.5182,0.525,0.532,0.5391,0.5463,0.5537,0.5613,0.5691,0.577,0.585,0.5932,0.6014,0.6098,0.6183,0.627,0.6358,0.6447,0.6537,0.6629,0.6721,0.6814,0.6908,0.7004,0.7099,0.7196,0.7294,0.7391,0.7489,0.7588,0.7686,0.7787,0.7887,0.7987,0.8088,0.8189,0.8291,0.8392,0.8493,0.8594,0.8695,0.8796,0.8897,0.8997,0.9098,0.9198,0.9298,0.9398,0.9499,0.9599,0.9699,0.98,0.99,1.0001,1.0101,1.0201,1.0301,1.0401,1.0501,1.0601,1.0701,1.08,1.0899,1.0999,1.1099,1.1199,1.1299,1.1399,1.1499,1.16,1.17,1.18,1.1899,1.2,1.21,1.22,1.23,1.24,1.25,1.2601,1.2701,1.2802,1.2902,1.3002,1.3103,1.3203,1.3304,1.3404,1.3504,1.3605,1.3705,1.3806,1.3906,1.4007,1.4108,1.421,1.4312,1.4414,1.4517,1.462,1.4723,1.4826,1.493,1.5034,1.5138,1.5242,1.5346,1.545,1.5553,1.5658,1.5762,1.5866,1.5969,1.6072,1.6175,1.6277,1.6379,1.6481,1.6583,1.6684,1.6785,1.6885,1.6985,1.7084,1.7184,1.7283,1.7382,1.748,1.7578,1.7676,1.7773,1.7871,1.7968,1.8064,1.8161,1.8257,1.8352,1.8447,1.8542,1.8636,1.8731,1.8825,1.8919,1.9013,1.9105,1.9198,1.9291,1.9383,1.9474,1.9565,1.9656,1.9746,1.9835,1.9924,2.0014,2.0103,2.0191,2.0278,2.0365,2.0452,2.0538,2.0624,2.071,2.0795,2.0879,2.0964,2.1047,2.113,2.1213,2.1296,2.1379,2.1461,2.1544,2.1626,2.1709,2.1791,2.1873,2.1955,2.2037,2.2119,2.2202,2.2284,2.2365,2.2447,2.2529,2.2611,2.2693,2.2774,2.2856,2.2938,2.3019,2.3101,2.3182,2.3263,2.3344,2.3424,2.3504,2.3583,2.3663,2.3742,2.3821,2.39,2.3977,2.4054,2.4131,2.4207,2.4283,2.4359,2.4434,2.4508,2.4583,2.4656,2.4729,2.4803,2.4876,2.4949,2.5021,2.5093,2.5165,2.5236,2.5308,2.5379,2.545,2.5521,2.5592,2.5663,2.5734,2.5805,2.5875,2.5946,2.6017,2.6061,2.6089,2.6089,2.6089,2.6089,2.6089],[0.3707,0.3721,0.3735,0.3749,0.3765,0.378,0.3795,0.3811,0.3827,0.3844,0.3862,0.388,0.3898,0.3918,0.3939,0.396,0.3982,0.4005,0.4029,0.4053,0.4079,0.4106,0.4135,0.4165,0.4196,0.4228,0.4262,0.4298,0.4336,0.4376,0.4417,0.4459,0.4503,0.455,0.4599,0.465,0.4702,0.4756,0.4812,0.4869,0.4928,0.4989,0.5051,0.5116,0.5182,0.525,0.532,0.5391,0.5463,0.5537,0.5613,0.5691,0.577,0.585,0.5932,0.6014,0.6098,0.6183,0.627,0.6358,0.6447,0.6537,0.6629,0.6721,0.6814,0.6908,0.7004,0.7099,0.7196,0.7294,0.7391,0.7489,0.7588,0.7686,0.7787,0.7887,0.7987,0.8088,0.8189,0.8291,0.8392,0.8493,0.8594,0.8695,0.8796,0.8897,0.8997,0.9098,0.9198,0.9298,0.9398,0.9499,0.9599,0.9699,0.98,0.99,1.0001,1.0101,1.0201,1.0301,1.0401,1.0501,1.0601,1.0701,1.08,1.0899,1.0999,1.1099,1.1199,1.1299,1.1399,1.1499,1.16,1.17,1.18,1.1899,1.2,1.21,1.22,1.23,1.24,1.25,1.2601,1.2701,1.2802,1.2902,1.3002,1.3103,1.3203,1.3304,1.3404,1.3504,1.3605,1.3705,1.3806,1.3906,1.4007,1.4108,1.421,1.4312,1.4414,1.4517,1.462,1.4723,1.4826,1.493,1.5034,1.5138,1.5242,1.5346,1.545,1.5553,1.5658,1.5762,1.5866,1.5969,1.6072,1.6175,1.6277,1.6379,1.6481,1.6583,1.6684,1.6785,1.6885,1.6985,1.7084,1.7184,1.7283,1.7382,1.748,1.7578,1.7676,1.7773,1.7871,1.7968,1.8064,1.8161,1.8257,1.8352,1.8447,1.8542,1.8636,1.8731,1.8825,1.8919,1.9013,1.9105,1.9198,1.9291,1.9383,1.9474,1.9565,1.9656,1.9746,1.9835,1.9924,2.0014,2.0103,2.0191,2.0278,2.0365,2.0452,2.0538,2.0624,2.071,2.0795,2.0879,2.0964,2.1047,2.113,2.1213,2.1296,2.1379,2.1461,2.1544,2.1626,2.1709,2.1791,2.1873,2.1955,2.2037,2.2119,2.2202,2.2284,2.2365,2.2447,2.2529,2.2611,2.2693,2.2774,2.2856,2.2938,2.3019,2.3101,2.3182,2.3263,2.3344,2.3424,2.3504,2.3583,2.3663,2.3742,2.3821,2.39,2.3977,2.4054,2.4131,2.4207,2.4283,2.4359,2.4434,2.4508,2.4583,2.4656,2.4729,2.4803,2.4876,2.4949,2.5021,2.5093,2.5165,2.5236,2.5308,2.5379,2.545,2.5521,2.5592,2.5663,2.5734,2.5805,2.5875,2.5946,2.6017,2.6061,2.6089,2.6089,2.6089,2.6089,2.6089]],"lut_n":280,"lut_dx":0.013082437275985662},"ilford:hp5plus":{"id":"ilford:hp5plus","kind":"BW","mono":true,"curve_grade":"A","curve_method":"Ilford TDS p.5 도해를 300 dpi 래스터로 렌더 후 격자 자동 검출 + 열 추적","gamma":2.25,"sat":0.0,"warm":0.0,"halation":0.06,"halation_grade":"C","rms":17.5,"rms_grade":"C","rms_note":"미공표 → C. 실측 대조 전.","simulation_class":"APPROXIMATION","source_ids":["S11","S15"],"u_paths":["registry.films.ilford:hp5plus.halation"],"estimates":[],"x0":0.0,"dx":0.007871198568872988,"n":560,"xmid":2.5667,"dmin":[0.1792,0.1792,0.1792],"dmax":[2.1289,2.1289,2.1289],"dmid":[1.1544,1.1544,1.1544],"span":[1.165,1.165,1.165],"lut":[[0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1794,0.1796,0.1813,0.1824,0.1824,0.1824,0.183,0.185,0.187,0.1887,0.1887,0.19,0.1918,0.1918,0.1939,0.198,0.2001,0.2021,0.2041,0.2079,0.2112,0.213,0.2149,0.2172,0.2217,0.2241,0.2256,0.2294,0.2328,0.2358,0.2399,0.2439,0.248,0.449,0.5256,0.3081,0.2642,0.2686,0.2744,0.2799,0.2853,0.2903,0.2954,0.3006,0.3065,0.3124,0.3183,0.3229,0.3283,0.3357,0.3433,0.3506,0.3567,0.3628,0.3691,0.3768,0.3846,0.3925,0.4005,0.4084,0.4163,0.4242,0.4321,0.44,0.4483,0.4577,0.4695,0.4797,0.489,0.4969,0.5048,0.5127,0.5206,0.5306,0.5426,0.5518,0.562,0.5738,0.5855,0.5965,0.6056,0.6157,0.6262,0.6375,0.6468,0.6554,0.6674,0.6792,0.6906,0.7024,0.7142,0.7259,0.7357,0.7454,0.7554,0.7667,0.7781,0.7882,0.7978,0.8075,0.8193,0.8299,0.8397,0.8499,0.8606,0.8719,0.881,0.8905,0.9011,0.9118,0.922,0.9308,0.9412,0.9519,0.9603,0.9718,0.9853,0.9937,1.0021,1.0106,1.019,1.0291,1.0418,1.053,1.0634,1.0728,1.0827,1.0928,1.103,1.1126,1.122,1.1338,1.1444,1.154,1.1639,1.1746,1.1864,1.1953,1.2046,1.2156,1.2253,1.2347,1.2449,1.2556,1.2663,1.2749,1.2849,1.2962,1.3061,1.3161,1.326,1.3359,1.3458,1.3555,1.3655,1.3757,1.3856,1.3956,1.4055,1.4154,1.4255,1.4356,1.4439,1.4555,1.4709,1.4795,1.4874,1.4953,1.5032,1.5111,1.519,1.5322,1.5467,1.5551,1.5651,1.5761,1.5849,1.5946,1.6053,1.616,1.6259,1.6347,1.6442,1.6539,1.6638,1.6737,1.6837,1.6936,1.7035,1.7135,1.7234,1.7335,1.7438,1.7534,1.7634,1.774,1.7848,1.795,1.8036,1.8145,1.8254,1.8334,1.8437,1.8551,1.8638,1.8736,1.8844,1.8931,1.9022,1.9122,1.9221,1.932,1.942,1.955,1.9677,1.9756,1.9835,1.9914,1.9993,2.01,2.0228,2.0325,2.0425,2.0532,2.063,2.0727,2.0825,2.0917,2.1009,2.1109,2.1206,2.1287,2.1266,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258],[0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1794,0.1796,0.1813,0.1824,0.1824,0.1824,0.183,0.185,0.187,0.1887,0.1887,0.19,0.1918,0.1918,0.1939,0.198,0.2001,0.2021,0.2041,0.2079,0.2112,0.213,0.2149,0.2172,0.2217,0.2241,0.2256,0.2294,0.2328,0.2358,0.2399,0.2439,0.248,0.449,0.5256,0.3081,0.2642,0.2686,0.2744,0.2799,0.2853,0.2903,0.2954,0.3006,0.3065,0.3124,0.3183,0.3229,0.3283,0.3357,0.3433,0.3506,0.3567,0.3628,0.3691,0.3768,0.3846,0.3925,0.4005,0.4084,0.4163,0.4242,0.4321,0.44,0.4483,0.4577,0.4695,0.4797,0.489,0.4969,0.5048,0.5127,0.5206,0.5306,0.5426,0.5518,0.562,0.5738,0.5855,0.5965,0.6056,0.6157,0.6262,0.6375,0.6468,0.6554,0.6674,0.6792,0.6906,0.7024,0.7142,0.7259,0.7357,0.7454,0.7554,0.7667,0.7781,0.7882,0.7978,0.8075,0.8193,0.8299,0.8397,0.8499,0.8606,0.8719,0.881,0.8905,0.9011,0.9118,0.922,0.9308,0.9412,0.9519,0.9603,0.9718,0.9853,0.9937,1.0021,1.0106,1.019,1.0291,1.0418,1.053,1.0634,1.0728,1.0827,1.0928,1.103,1.1126,1.122,1.1338,1.1444,1.154,1.1639,1.1746,1.1864,1.1953,1.2046,1.2156,1.2253,1.2347,1.2449,1.2556,1.2663,1.2749,1.2849,1.2962,1.3061,1.3161,1.326,1.3359,1.3458,1.3555,1.3655,1.3757,1.3856,1.3956,1.4055,1.4154,1.4255,1.4356,1.4439,1.4555,1.4709,1.4795,1.4874,1.4953,1.5032,1.5111,1.519,1.5322,1.5467,1.5551,1.5651,1.5761,1.5849,1.5946,1.6053,1.616,1.6259,1.6347,1.6442,1.6539,1.6638,1.6737,1.6837,1.6936,1.7035,1.7135,1.7234,1.7335,1.7438,1.7534,1.7634,1.774,1.7848,1.795,1.8036,1.8145,1.8254,1.8334,1.8437,1.8551,1.8638,1.8736,1.8844,1.8931,1.9022,1.9122,1.9221,1.932,1.942,1.955,1.9677,1.9756,1.9835,1.9914,1.9993,2.01,2.0228,2.0325,2.0425,2.0532,2.063,2.0727,2.0825,2.0917,2.1009,2.1109,2.1206,2.1287,2.1266,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258],[0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1792,0.1794,0.1796,0.1813,0.1824,0.1824,0.1824,0.183,0.185,0.187,0.1887,0.1887,0.19,0.1918,0.1918,0.1939,0.198,0.2001,0.2021,0.2041,0.2079,0.2112,0.213,0.2149,0.2172,0.2217,0.2241,0.2256,0.2294,0.2328,0.2358,0.2399,0.2439,0.248,0.449,0.5256,0.3081,0.2642,0.2686,0.2744,0.2799,0.2853,0.2903,0.2954,0.3006,0.3065,0.3124,0.3183,0.3229,0.3283,0.3357,0.3433,0.3506,0.3567,0.3628,0.3691,0.3768,0.3846,0.3925,0.4005,0.4084,0.4163,0.4242,0.4321,0.44,0.4483,0.4577,0.4695,0.4797,0.489,0.4969,0.5048,0.5127,0.5206,0.5306,0.5426,0.5518,0.562,0.5738,0.5855,0.5965,0.6056,0.6157,0.6262,0.6375,0.6468,0.6554,0.6674,0.6792,0.6906,0.7024,0.7142,0.7259,0.7357,0.7454,0.7554,0.7667,0.7781,0.7882,0.7978,0.8075,0.8193,0.8299,0.8397,0.8499,0.8606,0.8719,0.881,0.8905,0.9011,0.9118,0.922,0.9308,0.9412,0.9519,0.9603,0.9718,0.9853,0.9937,1.0021,1.0106,1.019,1.0291,1.0418,1.053,1.0634,1.0728,1.0827,1.0928,1.103,1.1126,1.122,1.1338,1.1444,1.154,1.1639,1.1746,1.1864,1.1953,1.2046,1.2156,1.2253,1.2347,1.2449,1.2556,1.2663,1.2749,1.2849,1.2962,1.3061,1.3161,1.326,1.3359,1.3458,1.3555,1.3655,1.3757,1.3856,1.3956,1.4055,1.4154,1.4255,1.4356,1.4439,1.4555,1.4709,1.4795,1.4874,1.4953,1.5032,1.5111,1.519,1.5322,1.5467,1.5551,1.5651,1.5761,1.5849,1.5946,1.6053,1.616,1.6259,1.6347,1.6442,1.6539,1.6638,1.6737,1.6837,1.6936,1.7035,1.7135,1.7234,1.7335,1.7438,1.7534,1.7634,1.774,1.7848,1.795,1.8036,1.8145,1.8254,1.8334,1.8437,1.8551,1.8638,1.8736,1.8844,1.8931,1.9022,1.9122,1.9221,1.932,1.942,1.955,1.9677,1.9756,1.9835,1.9914,1.9993,2.01,2.0228,2.0325,2.0425,2.0532,2.063,2.0727,2.0825,2.0917,2.1009,2.1109,2.1206,2.1287,2.1266,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258,2.1258]],"lut_n":280,"lut_dx":0.015770609318996417},"fujifilm:velvia50":{"id":"fujifilm:velvia50","kind":"E6","mono":false,"curve_grade":"C","curve_method":"PIB p.8 도해 앵커(±0.5 logH 간격) 육안 판독 → 파라메트릭 근사 곡선","gamma":1.7,"sat":1.2,"warm":0.0,"halation":0.1,"halation_grade":"U","rms":9.0,"rms_grade":"A","rms_note":"","simulation_class":"APPROXIMATION","source_ids":["S13","S15"],"u_paths":["registry.films.fujifilm:velvia50.halation"],"estimates":["halation"],"x0":-2.9,"dx":0.006797853309481216,"n":560,"xmid":-1.4433,"dmin":[0.15,0.15,0.15],"dmax":[3.6,3.8,3.35],"dmid":[1.9414,1.9614,1.8848],"span":[2.8828,3.0035,2.7356],"lut":[[3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.6,3.5977,3.5887,3.5781,3.5668,3.5554,3.5441,3.5328,3.5214,3.5101,3.4988,3.4874,3.4761,3.4648,3.4535,3.4421,3.4308,3.4195,3.4081,3.3968,3.3855,3.3742,3.3628,3.3515,3.3402,3.3288,3.3175,3.3062,3.2948,3.2835,3.2722,3.2609,3.2495,3.2382,3.2269,3.2155,3.2042,3.1929,3.1815,3.1702,3.1589,3.1476,3.1362,3.1249,3.1136,3.0972,3.0769,3.048,3.0192,2.9904,2.9616,2.9328,2.9039,2.8751,2.8463,2.8175,2.7886,2.7598,2.731,2.7022,2.6733,2.6445,2.6157,2.5869,2.5581,2.5292,2.5004,2.4716,2.4428,2.4139,2.3851,2.3563,2.3275,2.2986,2.2698,2.241,2.2122,2.1834,2.1545,2.1257,2.0969,2.0681,2.0411,2.0158,1.9921,1.9684,1.9448,1.9211,1.8974,1.8738,1.8501,1.8265,1.8028,1.7792,1.7555,1.7318,1.7082,1.6845,1.6609,1.6372,1.6136,1.5899,1.5662,1.5426,1.5189,1.4953,1.4716,1.448,1.4243,1.4007,1.377,1.3533,1.3297,1.306,1.2824,1.2587,1.2351,1.2114,1.1877,1.165,1.1452,1.1253,1.1055,1.0856,1.0658,1.0459,1.0261,1.0062,0.9864,0.9665,0.9467,0.9268,0.907,0.8871,0.8673,0.8474,0.8276,0.8077,0.7879,0.768,0.7482,0.7283,0.7085,0.6886,0.6688,0.6489,0.6291,0.6092,0.5894,0.5695,0.5497,0.5298,0.51,0.4901,0.4703,0.4526,0.4368,0.4296,0.4225,0.4154,0.4084,0.4013,0.3942,0.3872,0.3801,0.373,0.366,0.3589,0.3518,0.3447,0.3377,0.3306,0.3235,0.3165,0.3094,0.3023,0.2953,0.2882,0.2811,0.274,0.267,0.2599,0.2528,0.2458,0.2387,0.2316,0.2246,0.2175,0.2104,0.2033,0.1963,0.1892,0.1832,0.1802,0.1788,0.1782,0.1775,0.1768,0.1761,0.1754,0.1748,0.1741,0.1734,0.1727,0.172,0.1714,0.1707,0.17,0.1693,0.1686,0.168,0.1673,0.1666,0.1659,0.1653,0.1646,0.1639,0.1632,0.1625,0.1619,0.1612,0.1605,0.1598,0.1591,0.1585,0.1578,0.1571,0.1564,0.1557,0.1551,0.1544,0.1537,0.153,0.1523,0.1517,0.151,0.1504,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15],[3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.8,3.7969,3.7851,3.7711,3.7561,3.7412,3.7262,3.7113,3.6963,3.6813,3.6664,3.6514,3.6365,3.6215,3.6066,3.5916,3.5767,3.5617,3.5467,3.5318,3.5168,3.5019,3.4869,3.472,3.457,3.4421,3.4271,3.4121,3.3972,3.3822,3.3673,3.3523,3.3374,3.3224,3.3075,3.2925,3.2775,3.2626,3.2476,3.2327,3.2177,3.2028,3.1878,3.1729,3.1579,3.1388,3.1164,3.0871,3.0577,3.0283,2.999,2.9696,2.9402,2.9109,2.8815,2.8521,2.8228,2.7934,2.764,2.7347,2.7053,2.6759,2.6466,2.6172,2.5878,2.5585,2.5291,2.4997,2.4704,2.441,2.4116,2.3823,2.3529,2.3235,2.2942,2.2648,2.2354,2.2061,2.1767,2.1473,2.118,2.0886,2.0612,2.0358,2.0121,1.9884,1.9648,1.9411,1.9174,1.8938,1.8701,1.8465,1.8228,1.7992,1.7755,1.7518,1.7282,1.7045,1.6809,1.6572,1.6336,1.6099,1.5862,1.5626,1.5389,1.5153,1.4916,1.468,1.4443,1.4207,1.397,1.3733,1.3497,1.326,1.3024,1.2787,1.2551,1.2314,1.2077,1.185,1.1648,1.1447,1.1246,1.1045,1.0844,1.0642,1.0441,1.024,1.0039,0.9838,0.9636,0.9435,0.9234,0.9033,0.8831,0.863,0.8429,0.8228,0.8027,0.7825,0.7624,0.7423,0.7222,0.7021,0.6819,0.6618,0.6417,0.6216,0.6014,0.5813,0.5612,0.5411,0.521,0.5008,0.4807,0.4627,0.4465,0.4388,0.4312,0.4236,0.4159,0.4083,0.4007,0.3931,0.3855,0.3779,0.3703,0.3626,0.355,0.3474,0.3398,0.3322,0.3246,0.317,0.3093,0.3017,0.2941,0.2865,0.2789,0.2713,0.2637,0.2561,0.2484,0.2408,0.2332,0.2256,0.218,0.2104,0.2028,0.1951,0.1875,0.1799,0.1735,0.1704,0.1692,0.1688,0.1683,0.1679,0.1674,0.167,0.1665,0.1661,0.1656,0.1652,0.1647,0.1642,0.1638,0.1633,0.1629,0.1624,0.162,0.1615,0.1611,0.1606,0.1602,0.1597,0.1593,0.1588,0.1584,0.1579,0.1574,0.157,0.1565,0.1561,0.1556,0.1552,0.1547,0.1543,0.1538,0.1534,0.1529,0.1525,0.152,0.1516,0.1511,0.1506,0.1503,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15],[3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.35,3.3485,3.3426,3.3355,3.3281,3.3206,3.3131,3.3056,3.2981,3.2907,3.2832,3.2757,3.2682,3.2608,3.2533,3.2458,3.2383,3.2308,3.2234,3.2159,3.2084,3.2009,3.1935,3.186,3.1785,3.171,3.1636,3.1561,3.1486,3.1411,3.1336,3.1262,3.1187,3.1112,3.1037,3.0963,3.0888,3.0813,3.0738,3.0663,3.0589,3.0514,3.0439,3.0364,3.029,3.0155,2.9973,2.969,2.9407,2.9125,2.8842,2.8559,2.8276,2.7993,2.7711,2.7428,2.7145,2.6862,2.658,2.6297,2.6014,2.5731,2.5448,2.5166,2.4883,2.46,2.4317,2.4034,2.3752,2.3469,2.3186,2.2903,2.262,2.2338,2.2055,2.1772,2.1489,2.1207,2.0924,2.0641,2.0358,2.0075,1.9812,1.9566,1.9337,1.9109,1.888,1.8652,1.8424,1.8195,1.7967,1.7738,1.751,1.7282,1.7053,1.6825,1.6596,1.6368,1.6139,1.5911,1.5683,1.5454,1.5226,1.4997,1.4769,1.4541,1.4312,1.4084,1.3855,1.3627,1.3399,1.317,1.2942,1.2713,1.2485,1.2257,1.2028,1.18,1.1571,1.135,1.1152,1.0953,1.0755,1.0556,1.0358,1.0159,0.9961,0.9762,0.9564,0.9365,0.9167,0.8968,0.877,0.8571,0.8373,0.8174,0.7976,0.7777,0.7579,0.738,0.7182,0.6983,0.6785,0.6586,0.6388,0.6189,0.5991,0.5792,0.5594,0.5395,0.5197,0.4998,0.48,0.4601,0.4403,0.4227,0.4069,0.4,0.3932,0.3864,0.3796,0.3728,0.366,0.3592,0.3524,0.3456,0.3388,0.332,0.3252,0.3184,0.3116,0.3048,0.298,0.2912,0.2844,0.2776,0.2708,0.264,0.2572,0.2504,0.2436,0.2368,0.23,0.2232,0.2164,0.2096,0.2028,0.196,0.1892,0.1825,0.1757,0.1689,0.1632,0.1605,0.1596,0.1594,0.1592,0.1589,0.1587,0.1585,0.1583,0.158,0.1578,0.1576,0.1573,0.1571,0.1569,0.1567,0.1564,0.1562,0.156,0.1558,0.1555,0.1553,0.1551,0.1549,0.1546,0.1544,0.1542,0.154,0.1537,0.1535,0.1533,0.153,0.1528,0.1526,0.1524,0.1521,0.1519,0.1517,0.1515,0.1512,0.151,0.1508,0.1506,0.1503,0.1501,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15]],"lut_n":280,"lut_dx":0.013620071684587813}},"camera":{"registry_id":"CFC-CAMERA-REGISTRY-v0.3","version":"0.3.0","formats":{"135":{"label":"135 · 35mm","frame_mm":{"width":36.0,"height":24.0},"aspect":1.5,"coc_mm":0.03,"mask":"3:2","grade":"B","source":"ISO 1007 규격 판형(36×24mm), 관용 허용착란원 0.030mm","note":"135 필름 한 롤의 화면. 3:2."},"6x6":{"label":"6×6 · 120","frame_mm":{"width":56.0,"height":56.0},"aspect":1.0,"coc_mm":0.053,"mask":"1:1","grade":"B","source":"120 필름 6×6 판형(56×56mm), 허용착란원 0.053mm(대각/1720 근사)","note":"롤라이플렉스 정사각 화면. 1:1."},"6x7":{"label":"6×7 · 120","frame_mm":{"width":70.0,"height":56.0},"aspect":1.25,"coc_mm":0.059,"mask":"5:4","grade":"B","source":"120 필름 6×7 판형(56×70mm), 허용착란원 0.059mm","note":"4:5에 가까운 중형 비율. 펜탁스 67 · 마미야 RB67."},"4x5":{"label":"4×5 inch","frame_mm":{"width":127.0,"height":102.0},"aspect":1.245,"coc_mm":0.11,"mask":"5:4","grade":"B","source":"4×5 시트 필름(101.6×127mm), 허용착란원 0.11mm","note":"대형 포맷. 그라운드 글래스 격자(3×3) 표시."}},"bodies":[{"id":"hasselblad-503cw","name":"Hasselblad 503CW","format":"6x6","mount":"hasselblad-v","fixed_lens_id":null,"shutter_speeds":["1/500","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.002,"weight_g":1450,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"6×6 중형 SLR. 렌즈 셔터(1/500), 거울 반사 큼. V 마운트."},{"id":"nikon-fm2","name":"Nikon FM2","format":"135","mount":"nikon-f","fixed_lens_id":null,"shutter_speeds":["1/4000","1/2000","1/1000","1/500","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.00025,"weight_g":540,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"기계식 1/4000, 마운트 니콘 F. 조리개 우선은 없고 완전 수동."},{"id":"canon-f1","name":"Canon F-1","format":"135","mount":"canon-fd","fixed_lens_id":null,"shutter_speeds":["1/2000","1/1000","1/500","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.0005,"weight_g":780,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"FD 마운트, 1/2000. 방진·방한 기계식."},{"id":"pentax-67","name":"Pentax 67","format":"6x7","mount":"pentax-67","fixed_lens_id":null,"shutter_speeds":["1/1000","1/500","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.001,"weight_g":1660,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"포컬플레인 1/1000, 거울 충격이 큰 중형 SLR."},{"id":"mamiya-rb67-pros","name":"Mamiya RB67 Pro-S","format":"6x7","mount":"mamiya-rb","fixed_lens_id":null,"shutter_speeds":["1/400","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.0025,"weight_g":2400,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"렌즈 셔터(1/400), 회전 백. 미러업 없이 진동이 크다."},{"id":"rolleiflex-28f","name":"Rolleiflex 2.8F","format":"6x6","mount":"rolleiflex-fixed","fixed_lens_id":"lens-80f28","shutter_speeds":["1/500","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.002,"weight_g":1200,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"교환 불가 고정 렌즈(Planar 80mm f/2.8). 렌즈 셔터 1/500."},{"id":"wista-45dx","name":"Wista 45DX","format":"4x5","mount":"linhof-board","fixed_lens_id":null,"shutter_speeds":["1/500","1/250","1/125","1/60","1/30","1/15","1/8"],"shutter_min_s":0.002,"weight_g":1900,"grade":"B","source":"제조사 공개 사양(2차 문헌)","notes":"필드 카메라. 렌즈 보드에 셔터가 붙는다. 틸트·시프트로 심도 조절 가능."}],"lenses":[{"id":"lens-distagon50","name":"Distagon 50mm f/4","focal_mm":50.0,"max_aperture":4.0,"min_aperture":22.0,"coverage_format":"6x6","mounts":["hasselblad-v"],"native_mounts":["hasselblad-v"],"grade":"B","coverage_grade":"C","source":"제조사 공개 사양(2차 문헌) · 이미지서클은 판형 설계에서 추정(C)","notes":"6×6 광각 단렌즈. 503CW 기본 조합의 표준 화각."},{"id":"lens-35f2","name":"35mm f/2","focal_mm":35.0,"max_aperture":2.0,"min_aperture":22.0,"coverage_format":"135","mounts":["nikon-f","canon-fd"],"native_mounts":["nikon-f","canon-fd"],"grade":"B","coverage_grade":"C","source":"제조사 공개 사양(2차 문헌) · 이미지서클은 판형 설계에서 추정(C)","notes":"광각 단렌즈. 135 전용. 중형·대형에는 이미지서클이 못 미친다."},{"id":"lens-50f14","name":"50mm f/1.4","focal_mm":50.0,"max_aperture":1.4,"min_aperture":16.0,"coverage_format":"135","mounts":["nikon-f","canon-fd"],"native_mounts":["nikon-f","canon-fd"],"grade":"B","coverage_grade":"C","source":"제조사 공개 사양(2차 문헌) · 이미지서클은 판형 설계에서 추정(C)","notes":"표준 단렌즈. 최대 개방 f/1.4에서 심도가 매우 얕다."},{"id":"lens-80f28","name":"80mm f/2.8","focal_mm":80.0,"max_aperture":2.8,"min_aperture":22.0,"coverage_format":"6x6","mounts":["rolleiflex-fixed","pentax-67"],"native_mounts":["rolleiflex-fixed"],"grade":"B","coverage_grade":"C","source":"제조사 공개 사양(2차 문헌) · 이미지서클은 판형 설계에서 추정(C)","notes":"6×6 표준(플래너). 6×7 바디에는 어댑터로만 붙고 네 모서리가 덜 덮인다."},{"id":"lens-105f24","name":"105mm f/2.4","focal_mm":105.0,"max_aperture":2.4,"min_aperture":22.0,"coverage_format":"6x7","mounts":["pentax-67","mamiya-rb","linhof-board"],"native_mounts":["pentax-67"],"grade":"B","coverage_grade":"C","source":"제조사 공개 사양(2차 문헌) · 이미지서클은 판형 설계에서 추정(C)","notes":"6×7 표준 화각. 대형 보드에는 어댑터로만, 4×5에서는 화면을 못 덮는다."},{"id":"lens-150f56","name":"150mm f/5.6","focal_mm":150.0,"max_aperture":5.6,"min_aperture":22.0,"coverage_format":"4x5","mounts":["linhof-board","mamiya-rb","pentax-67"],"native_mounts":["linhof-board"],"grade":"B","coverage_grade":"C","source":"제조사 공개 사양(2차 문헌) · 이미지서클은 판형 설계에서 추정(C)","notes":"4×5 표준. 중형 바디에는 어댑터(화각이 길어짐)."}],"apertures":[1.4,1.8,2.0,2.8,3.5,4.0,5.6,8.0,11.0,16.0,22.0],"shutter_default":"1/60","films":[{"id":"kodak:portra400","name":"Kodak Portra 400","kind":"C41","iso":400,"processes":{"ra4":"native","silver":"possible","cyanotype":"possible","vandyke":"possible","platinum":"possible","wetplate":"possible"},"process_notes":"C-41 컬러 네거티브. RA-4가 정상 경로. 흑백 인화지·청사진은 색정보를 버리는 단색 변환(C)."},{"id":"kodak:trix400","name":"Kodak Tri-X 400","kind":"B&W","iso":400,"processes":{"ra4":"blocked","silver":"native","cyanotype":"native","vandyke":"native","platinum":"native","wetplate":"possible"},"process_notes":"흑백 네거티브에는 색정보가 없어 RA-4 컬러 인화는 성립하지 않는다(차단)."},{"id":"ilford:hp5plus","name":"Ilford HP5 Plus","kind":"B&W","iso":400,"processes":{"ra4":"blocked","silver":"native","cyanotype":"native","vandyke":"native","platinum":"native","wetplate":"possible"},"process_notes":"흑백 네거티브. 은염 인화지·청사진 모두 가능."},{"id":"fujifilm:velvia50","name":"Fujichrome Velvia 50","kind":"E6","iso":50,"processes":{"ra4":"possible","silver":"possible","cyanotype":"possible","vandyke":"possible","platinum":"possible","wetplate":"possible"},"process_notes":"E-6 슬라이드. RA-4 인화는 인터네거티브 공정이 필요하고(대비 손실), 흑백·청사진도 단색 변환이다."}],"processes":[{"id":"ra4","name":"RA-4 컬러 인화","type":"color","paper":"RC 광택 인화지(추정)","contrast":1.0,"tone":{"shadow":[0.0,0.0,0.0],"paper":[1.0,1.0,1.0]},"grade":"C","source":"인화지 스펙트럼·감마는 공개 데이터 부족 — 표시 정합 캘리브레이션(C)","notes":"필름 색을 그대로 인화. 컬러 네거티브의 정상 경로."},{"id":"silver","name":"Silver Gelatin 흑백","type":"mono","paper":"베릴륨 은염 인화지 · 더스톨 현상(추정)","contrast":1.06,"tone":{"shadow":[0.055,0.05,0.043],"paper":[0.96,0.945,0.91]},"grade":"C","source":"인화지 톤은 문헌 서술 기반 근사(C), 지필·현상 로트 실측 U","notes":"중성+약간 따뜻한 흑백. 음영이 살짝 갈색으로 뜬다."},{"id":"cyanotype","name":"Cyanotype 청사진","type":"mono","paper":"시안오타입(구연산철암모늄 + 페리시안화칼륨)","contrast":0.92,"tone":{"shadow":[0.043,0.11,0.29],"paper":[0.9,0.935,0.955]},"grade":"C","source":"프러시안 블루 톤은 공정 서술 기반 근사(C), 도포·노광 편차 U","notes":"짙은 프러시안 블루 → 종이 흰색. 대비가 낮고 하이라이트가 부드럽다."},{"id":"vandyke","name":"Vandyke Brown","type":"mono","paper":"반다이크 브라운(구연산철암모늄 + 은질산)","contrast":1.0,"tone":{"shadow":[0.115,0.062,0.028],"paper":[0.93,0.88,0.79]},"grade":"C","source":"반다이크 프린트 톤은 공정 서술 기반 근사(C). 도포·노광 편차 U.","notes":"따뜻한 갈색 톤. 하이라이트가 크림색으로 뜨고 그림자가 적갈색."},{"id":"platinum","name":"Platinum/Palladium","type":"mono","paper":"백금·팔라듐 인화지(추정)","contrast":1.08,"tone":{"shadow":[0.1,0.1,0.105],"paper":[0.95,0.945,0.925]},"grade":"C","source":"백금 인화 톤은 문헌 서술 기반 근사(C). 금속 비율·지질 실측 U.","notes":"중성에 가까운 은회색, 긴 계조. 하이라이트가 부드럽다."},{"id":"wetplate","name":"Wet Plate","type":"mono","paper":"습판 콜로디온(유리/알루미늄)","contrast":1.16,"tone":{"shadow":[0.055,0.065,0.075],"paper":[0.87,0.86,0.83]},"grade":"C","source":"콜로디온 톤·에지 결함은 공정 서술 기반 근사(C). 실제 습판 촬영은 이 엔진 범위 밖.","notes":"차가운 흑갈색, 높은 대비, 가장자리에 물리적 결함이 있는 듯한 톤. 인화가 아니라 판 자체의 룩을 흉내낸 근사."}],"compat":{"coverage_rank":{"135":1,"6x6":2,"6x7":3,"4x5":4},"rules":["고정 렌즈 바디(Rolleiflex 2.8F)는 지정 렌즈만 쓴다.","마운트가 native_mounts에 있으면 native, mounts에만 있으면 adapter, 어디에도 없으면 blocked.","렌즈 coverage_format의 판형 등급이 바디보다 낮으면 이미지서클 부족(coverage_warning) — 네 모서리 감광 저하를 강하게 반영한다.","필름 processes 값이 blocked인 프로세스는 선택 불가(사유 표시). possible은 경고와 함께 허용."]},"dof":{"focus_distance_mm":{"min":800,"max":100000,"default":3000},"near_zone_base":0.4,"near_zone_falloff":0.55,"blur_cap_px":26.0,"grade":"C","formula":"배경 착란원 b = f² / (N · (d − f)) [mm]; 화면 px = b / frame_width_mm · image_width_px; 근경계 Dn = d(H−f)/(H+d−2f), 원경계 Df = d(H−f)/(H−d), H = f²/(N·c)+f","note":"장면 깊이맵이 없으므로 초점점에서의 방사 거리로 심도를 흉내내는 프록시(등급 C). 실제 피사체 깊이 측정이 아니다."},"meter":{"grade":"C","note":"장면 평균 휘도(선형)를 18% 중간회색 기준으로 삼아 EV100 = log2(L/0.18) + 12 로 노출을 판정한다. 반사광 측광·필름 감도 곡선 반영은 근사다."},"evidence_rule":"등급 A 공식 / B 공인 2차 / C 추정 / U 미확인(v0.2 H-1 규칙과 동일). U에는 수치를 넣지 않는다."},"pipeline":"cfc-js/0.3.0","schema":"CFC-SCHEMA-v0.2+v0.3-camera","simulation_class":"SIMULATED","grades_note":"등급은 v0.2 시드 registry.films에서 직접 읽는다(H-1). U는 미확인(수치 추정 금지).","generated_at":"2026-12-10","camera_note":"카메라 모드 기기·판형·프로세스는 CFC-CAMERA-REGISTRY-v0.3(단일 출처). 필름 현상 계수는 여전히 v0.2 시드 registry.films(H-1)."}</script>
 <script id="cfc-engine">
 (function(root){
 "use strict";
@@ -803,7 +853,8 @@ const SCENES = {chart:makeChart, landscape:sceneLandscape, street:sceneStreet, s
 const SCENE_NAMES = {chart:'테스트 차트', landscape:'자연 풍경(절차적)', street:'스트리트(절차적)', still:'정물 스튜디오(절차적)'};
 
 /* --------------------------------------------------- v0.3 카메라 해석기 */
-function byId(list, id){ for (let i=0;i<list.length;i++) if (list[i].id===id) return list[i]; return null; }const shutterSeconds = (s)=> s.indexOf('1/')===0 ? 1/parseFloat(s.slice(2)) : parseFloat(s);
+function byId(list, id){ for (let i=0;i<list.length;i++) if (list[i].id===id) return list[i]; return null; }
+const shutterSeconds = (s)=> s.indexOf('1/')===0 ? 1/parseFloat(s.slice(2)) : parseFloat(s);
 
 function apertureScale(lensId){
   const lens = byId(CAM.lenses, lensId);
@@ -949,21 +1000,26 @@ function opsFor(prof, f, cameraMode){
 }
 
 function manifestFor(o){
-  const cameraMode = o.mode==='camera';
+  // entry: generate(가상 촬영) | camera(실제 촬영) | darkroom(공통 프로파일 현상) | preset(v0.2 데이터시트 조합)
+  const entry = o.entry || (o.mode==='darkroom' ? 'preset' : (o.mode==='generate' ? 'generate' : 'camera'));
+  const preset = entry === 'preset';
+  const mode = entry==='generate' ? 'AI' : (entry==='camera' ? 'CAMERA' : 'DARKROOM');
   const src = o.src || {name:'없음', width:1, height:1, source:'TEST_SCENE', luma:0.18};
-  const prof = cameraMode ? cameraProfile(o.cam, src.luma, src.width) : PROFILES[o.profIndex||0];
-  const filmId = cameraMode ? o.cam.film : prof.film;
+  const prof = preset ? PROFILES[o.profIndex||0] : cameraProfile(o.cam, src.luma, src.width);
+  const filmId = preset ? prof.film : o.cam.film;
   const f = FILMS[filmId];
-  const r = cameraMode ? prof.resolve : null;
+  const r = preset ? null : prof.resolve;
+  const dev = o.dev || {exposure:0, push:0, contrast:1, grain:1};
+  const seed = o.seed || (o.params && o.params.seed) || 20261210;
   const captureSource = src.source || 'TEST_SCENE';
   const captureType = (captureSource==='LIVE_CAMERA'||captureSource==='UPLOAD') ? 'REAL_CAPTURE' : 'AI_GENERATED';
   const outType = captureType==='REAL_CAPTURE' ? 'REAL_CAPTURE_EMULATED' : 'AI_GENERATED';
-  const ops = opsFor(prof, f, cameraMode);
+  const ops = opsFor(prof, f, !preset);
   const sum={A:0,B:0,C:0,U:0}; ops.forEach(op=>{ sum[op.evidence_grade] = (sum[op.evidence_grade]||0)+1; });
   const man = {
     manifest_version:'cfc-miniapp/0.3.0',
     pipeline_version:'cfc-js/0.3.0',
-    mode: cameraMode ? 'CAMERA' : 'DARKROOM',
+    mode: mode,
     capture_type: captureType,
     capture_source: captureSource,
     process_result: {
@@ -979,21 +1035,24 @@ function manifestFor(o){
     },
     profile_set_id: prof.id,
     film_id: filmId,
-    film_ref_source: cameraMode ? 'camera_registry.films' : 'recipe.film_ref',
-    params: cameraMode ? {
-      ev: r2(-r.meter.stops + Number(o.cam.ev)), push: Number(o.cam.push),
-      contrast: Number(o.cam.contrast), grain: 1, seed: (o.params||{}).seed||20261210, process: r.process_id,
-    } : Object.assign({}, o.params||{}),
+    film_ref_source: preset ? 'recipe.film_ref' : 'camera_registry.films',
+    params: preset ? {
+      ev: Number(dev.exposure), push: Number(dev.push), contrast: Number(dev.contrast),
+      grain: Number(dev.grain), seed: seed,
+    } : {
+      ev: r2(-r.meter.stops + Number(o.cam.ev||0) + Number(dev.exposure)), push: Number(dev.push),
+      contrast: Number(dev.contrast), grain: Number(dev.grain), seed: seed, process: r.process_id,
+    },
     ops: ops,
     evidence_summary: sum,
-    profile_evidence_summary: cameraMode ? sum : (prof.evidence_scoped || prof.evidence),
+    profile_evidence_summary: preset ? (prof.evidence_scoped || prof.evidence) : sum,
     unknowns: (f.u_paths||[]),
     unknown_count: (f.u_paths||[]).length,
     created_at: new Date().toISOString(),
   };
-  if (!cameraMode) man.combo_evidence_summary = prof.evidence || {};
+  if (preset) man.combo_evidence_summary = prof.evidence || {};
   if (captureSource==='AI_BYOK') man.mode='AI';
-  if (cameraMode){
+  if (!preset){
     man.camera_mode = {
       body_id:r.body_id, body_name:r.body_name, format:r.format, frame_mm:r.frame_mm, aspect:r.aspect,
       lens_id:r.lens_id, lens_name:r.lens_name, focal_mm:r.focal_mm,
@@ -1231,21 +1290,23 @@ root.CFC = {
 const CFC = window.CFC;
 const FILMS = CFC.FILMS, PROFILES = CFC.PROFILES, CAM = CFC.CAM;
 const render = CFC.render, makeChart = CFC.makeChart, SCENES = CFC.SCENES;
-const LS = { prof:'cfc.profile', params:'cfc.params', hist:'cfc.history', cam:'cfc.camera', tab:'cfc.tab' };
+const LS = { prof:'cfc.profile', hist:'cfc.history', cam:'cfc.camera', tab:'cfc.tab', view:'cfc.view' };
 
 /* -------------------------------------------------------------- 상태 */
 const state = {
   tab: 'camera',
-  mode: 'camera',
+  view: 'simulation',
+  mode: 'camera',           // camera(공통 프로파일) | preset(v0.2 데이터시트)
+  presetActive: false,
   prof: 0,
-  params: {ev:0, push:0, contrast:1, grain:1, seed:20261210},
-  cam: { body:'nikon-fm2', lens:'lens-50f14', film:'kodak:portra400', process:'ra4',
-         aperture:2.8, shutter:'1/60', focus:3000, ev:0, push:0, contrast:1,
+  cam: { body:'hasselblad-503cw', lens:'lens-distagon50', film:'kodak:trix400', process:'silver',
+         aperture:8, shutter:'1/125', focus:3000, ev:0,
          focusPoint:{x:0.5,y:0.55}, grid:true },
-  src: {canvas:null, name:'', source:'TEST_SCENE', luma:0.18},
+  dev: { exposure:0, push:0, contrast:1, grain:1 },
+  src: {canvas:null, name:'', source:'TEST_SCENE', luma:0.18, scene:'landscape', version:0},
+  roll: [], rollNo: 1, seed: 20261210,
   live:false, stream:null, rafId:0, lastLive:0,
   ai: { url:null, prompt:'' },
-  apIndex: 6,
 };
 
 function readLS(k, fb){ try { const v=localStorage.getItem(k); return v?JSON.parse(v):fb; } catch(e){ return fb; } }
@@ -1254,48 +1315,56 @@ function writeLS(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catc
 /* -------------------------------------------------------------- 요소 */
 const $ = (id)=>document.getElementById(id);
 const stage = $('stage'), beforeCv = $('beforeCv'), afterCv = $('afterCv');
-const afterWrap = $('afterWrap'), handle = $('handle'), vf = $('vf');
+const afterWrap = $('afterWrap'), vf = $('vf');
+const SLOT = {generate:'slot-generate', camera:'slot-camera', darkroom:'slot-darkroom'};
 
 /* -------------------------------------------------------------- 탭 */
 function setTab(t){
   state.tab = t;
-  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab===t)));
-  ['camera','darkroom','ai'].forEach(k => $('pane-'+k).classList.toggle('on', k===t));
-  if (t==='darkroom'){ $('slot-darkroom').appendChild(stage); }
-  else if (t==='camera'){ const slot=$('pane-camera'); if (stage.parentNode!==slot) slot.insertBefore(stage, slot.firstChild); }
+  document.querySelectorAll('#modes button').forEach(b=>{
+    const on = b.dataset.tab===t;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  ['generate','camera','darkroom'].forEach(k => $('pane-'+k).classList.toggle('on', k===t));
+  if (SLOT[t]) $(SLOT[t]).appendChild(stage);
+  if (t !== 'darkroom') state.presetActive = false;
+  state.mode = (t==='darkroom' && state.presetActive) ? 'preset' : 'camera';
   writeLS(LS.tab, t);
-  // 탭과 렌더 모드를 맞춘다(스테이지는 하나뿐이므로 모드가 화면의 뜻을 정한다)
-  const wantMode = t==='darkroom' ? 'darkroom' : (t==='camera' ? 'camera' : state.mode);
-  if (wantMode !== state.mode){
-    state.mode = wantMode;
-    if (t==='camera' && state.src.canvas){
-      const cv = cropToFormat(state.src.canvas, state.src.canvas.width, state.src.canvas.height);
-      loadSource(cv, state.src.name, state.src.source);
-    } else { paintProfiles(); scheduleDraw(); }
-  }
-  requestAnimationFrame(()=>{ drawOverlay(); });
+  paintProfiles(); paintRig(); paintSheet();
+  scheduleDraw();
+  requestAnimationFrame(drawOverlay);
 }
-document.querySelectorAll('.tab').forEach(b => b.onclick = ()=> setTab(b.dataset.tab));
+document.querySelectorAll('#modes button').forEach(b => b.onclick = ()=> setTab(b.dataset.tab));
 
-/* --------------------------------------------------------- 스테이지 크기 */
-function maxSide(){ return Math.min(860, Math.max(480, Math.round(window.innerWidth*1.5))); }
-function setStageSize(w,h){
-  beforeCv.width=w; beforeCv.height=h; afterCv.width=w; afterCv.height=h;
+/* ------------------------------------------------ Original | Simulation */
+function setView(v){
+  state.view = v;
+  document.querySelectorAll('#seg button').forEach(b=> b.classList.toggle('on', b.dataset.view===v));
+  writeLS(LS.view, v);
+  applyView();
 }
-function loadSource(canvas, name, source){
+document.querySelectorAll('#seg button').forEach(b => b.onclick = ()=> setView(b.dataset.view));
+function applyView(){
+  afterWrap.style.clipPath = state.view==='simulation' ? 'inset(0 0 0 0%)' : 'inset(0 0 0 100%)';
+}
+
+/* --------------------------------------------------------- 스테이지 */
+function maxSide(){ return Math.min(760, Math.max(420, Math.round(window.innerWidth*1.3))); }
+function setStageSize(w,h){ beforeCv.width=w; beforeCv.height=h; afterCv.width=w; afterCv.height=h; }
+function loadSource(canvas, name, source, scene){
   stopLive();
   state.src.canvas = canvas; state.src.name = name; state.src.source = source;
+  state.src.scene = scene || null; state.src.version++;
   setStageSize(canvas.width, canvas.height);
   beforeCv.getContext('2d').drawImage(canvas,0,0);
   afterCv.getContext('2d').drawImage(canvas,0,0);
   state.src.luma = CFC.sceneLuma(canvas);
   stage.classList.remove('live');
-  $('tagL').textContent = 'BEFORE · 입력'; $('tagR').textContent = 'AFTER · 현상';
   const type = (source==='LIVE_CAMERA'||source==='UPLOAD') ? 'REAL_CAPTURE' : 'AI_GENERATED';
-  const info = '<b>'+name+'</b> · '+canvas.width+'×'+canvas.height+'px · 입력 출처 <b>'+source+'</b> → <b>'+type+'</b>';
-  $('srcInfo').innerHTML = info;
-  if ($('srcInfo2')) $('srcInfo2').innerHTML = info;
-  if (state.mode==='camera') autoShutter();
+  const info = '<b>'+name+'</b> · '+canvas.width+'×'+canvas.height+'px · '+source+' → '+type;
+  $('srcInfo').innerHTML = info; $('srcInfo2').innerHTML = info; $('genInfo').innerHTML = info;
+  autoShutter();
   scheduleDraw();
   drawOverlay();
 }
@@ -1304,39 +1373,46 @@ function loadSource(canvas, name, source){
 let pending = null;
 function scheduleDraw(){
   if (pending) clearTimeout(pending);
-  pending = setTimeout(draw, 110);
+  pending = setTimeout(draw, 100);
 }
-
 function currentProfile(){
-  if (state.mode==='darkroom'){
+  if (state.mode==='preset'){
     const p = PROFILES[state.prof];
+    p.capture_type = (state.src.source==='LIVE_CAMERA'||state.src.source==='UPLOAD')?'REAL_CAPTURE':'AI_GENERATED';
     return {prof:p, film:p.film};
   }
   const prof = CFC.cameraProfile(state.cam, state.src.luma, state.src.canvas ? state.src.canvas.width : 900);
   prof.capture_type = (state.src.source==='LIVE_CAMERA'||state.src.source==='UPLOAD')?'REAL_CAPTURE':'AI_GENERATED';
   return {prof:prof, film:state.cam.film};
 }
-
 function draw(){
   if (!state.src.canvas) return;
-  const cp = currentProfile();
-  const prof = cp.prof, f = FILMS[cp.film];
+  const cp = currentProfile(), prof = cp.prof, f = FILMS[cp.film];
   let p;
-  if (state.mode==='camera'){
-    const r = prof.resolve;
-    const expStops = -r.meter.stops;
-    p = {ev: expStops + Number(state.cam.ev), push: Number(state.cam.push),
-         contrast: Number(state.cam.contrast), grain: 1, seed: state.params.seed,
-         dof: {blur:r.dof.blur_px, nearZone:r.dof.near_zone, focus:state.cam.focusPoint}};
+  if (state.mode==='preset'){
+    p = {ev:Number(state.dev.exposure), push:Number(state.dev.push), contrast:Number(state.dev.contrast),
+         grain:Number(state.dev.grain), seed:state.seed};
   } else {
-    p = Object.assign({}, state.params);
+    const r = prof.resolve;
+    p = {ev: -r.meter.stops + Number(state.cam.ev) + Number(state.dev.exposure),
+         push: Number(state.dev.push), contrast: Number(state.dev.contrast), grain: Number(state.dev.grain),
+         seed: state.seed,
+         dof: {blur:r.dof.blur_px, nearZone:r.dof.near_zone, focus:state.cam.focusPoint}};
   }
   const t0 = performance.now();
   const img = render(state.src.canvas, prof, p);
   afterCv.getContext('2d').putImageData(img,0,0);
   state.lastMs = performance.now()-t0;
-  $('fps').textContent = Math.round(state.lastMs)+' ms';
-  if (state.mode==='camera') paintCamera(prof, f); else paintEvidence(prof, f);
+  $('fps') && ($('fps').textContent = Math.round(state.lastMs)+' ms');
+  applyView();
+  const r = state.mode==='preset' ? null : prof.resolve;
+  if (r){
+    paintExposure(r); paintCamera(prof, f);
+  } else {
+    paintExposurePreset(prof);
+  }
+  paintEvidence(prof, f);
+  paintProcGrid();
   drawOverlay();
 }
 
@@ -1351,104 +1427,123 @@ function drawOverlay(){
   g.clearRect(0,0,r.width,r.height);
   if (state.tab!=='camera') return;
   const W=r.width, H=r.height;
-  const fmt = state.mode==='camera' ? CAM.formats[CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,process:state.cam.process,aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1}).format] : null;
-  // 격자(그라운드 글래스·삼분할)
   if (state.cam.grid){
-    g.strokeStyle='rgba(255,255,255,0.28)'; g.lineWidth=1;
-    const n = 3;
+    g.strokeStyle='rgba(255,255,255,0.22)'; g.lineWidth=1;
     g.beginPath();
-    for (let i=1;i<n;i++){
-      g.moveTo(W*i/n, 0); g.lineTo(W*i/n, H);
-      g.moveTo(0, H*i/n); g.lineTo(W, H*i/n);
+    for (let i=1;i<3;i++){
+      g.moveTo(W*i/3,0); g.lineTo(W*i/3,H);
+      g.moveTo(0,H*i/3); g.lineTo(W,H*i/3);
     }
     g.stroke();
   }
-  // 코너 브래킷
-  const L=Math.min(W,H)*0.06;
-  g.strokeStyle='rgba(232,180,92,0.85)'; g.lineWidth=2;
+  const L=Math.min(W,H)*0.055;
+  g.strokeStyle='rgba(232,180,92,0.8)'; g.lineWidth=1.6;
   [[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]].forEach(([x,y,sx,sy])=>{
-    g.beginPath(); g.moveTo(x+sx*L, y); g.lineTo(x, y); g.lineTo(x, y+sy*L); g.stroke();
+    g.beginPath(); g.moveTo(x+sx*L,y); g.lineTo(x,y); g.lineTo(x,y+sy*L); g.stroke();
   });
-  // 초점점
   const fx=state.cam.focusPoint.x*W, fy=state.cam.focusPoint.y*H;
-  g.strokeStyle='rgba(232,180,92,0.95)'; g.lineWidth=1.4;
-  g.strokeRect(fx-9, fy-7, 18, 14);
-  g.beginPath(); g.moveTo(fx-14,fy); g.lineTo(fx-10,fy); g.moveTo(fx+10,fy); g.lineTo(fx+14,fy);
-  g.moveTo(fx,fy-11); g.lineTo(fx,fy-8); g.moveTo(fx,fy+8); g.lineTo(fx,fy+11); g.stroke();
-  // 형식 라벨
-  if (state.mode==='camera'){
-    const r2 = CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,process:state.cam.process,
-      aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1});
-    g.font='10px ui-monospace, Menlo, monospace';
-    g.fillStyle='rgba(244,238,226,0.85)';
-    g.fillText(r2.format_label+' · '+r2.mask+' · f/'+r2.aperture+' · '+r2.shutter, 10, H-10);
-  }
+  g.strokeStyle='rgba(232,180,92,0.95)'; g.lineWidth=1.3;
+  g.strokeRect(fx-8, fy-6, 16, 12);
 }
 
-/* ------------------------------------------------------------ 사진기 UI */
-function paintBodies(){
-  const box=$('bodyRow'); box.innerHTML='';
-  CAM.bodies.forEach(b=>{
-    const el=document.createElement('button');
-    el.className='chip'+(state.cam.body===b.id?' on':'');
-    el.innerHTML='<b>'+b.name+'</b><span class="g">'+CAM.formats[b.format].label+' · '+b.mount+'</span>';
-    el.onclick=()=>{ setBody(b.id); };
-    box.appendChild(el);
-  });
+/* --------------------------------------------------------- 프로파일 UI */
+function fmtLabel(r){
+  if (!r) return '—';
+  if (r.format==='135') return '35mm · 3:2';
+  if (r.format==='4x5') return '4x5 · 5:4';
+  return 'M · '+(r.mask||'1:1');
 }
+function fillSelect(el, items, value){
+  el.innerHTML='';
+  items.forEach(it=>{
+    const o=document.createElement('option');
+    o.value=it.value; o.textContent=it.label; if (it.disabled) o.disabled=true;
+    el.appendChild(o);
+  });
+  if (value!=null) el.value=value;
+}
+
+function paintRig(){
+  // 바디
+  fillSelect($('bodySel'), CAM.bodies.map(b=>({value:b.id,label:b.name+' · '+CAM.formats[b.format].label})), state.cam.body);
+  // 렌즈 (바디에 붙는 것만 활성)
+  const body=CAM.bodies.filter(b=>b.id===state.cam.body)[0];
+  fillSelect($('lensSel'), CAM.lenses.map(l=>{
+    const fits=l.mounts.indexOf(body.mount)>=0;
+    const cov=CAM.compat.coverage_rank[l.coverage_format] < CAM.compat.coverage_rank[body.format];
+    return {value:l.id, label:l.name+(fits?(cov?' · 화면 못 덮음':''):' · 마운트 불가'), disabled:!fits};
+  }), state.cam.lens);
+  // 필름
+  fillSelect($('filmSel'), CAM.films.map(f=>({value:f.id,label:f.name})), state.cam.film);
+  // 셔터·조리개·ISO
+  fillSelect($('shutterSel'), body.shutter_speeds.map(s=>({value:s,label:s})), state.cam.shutter);
+  const lens=CAM.lenses.filter(l=>l.id===state.cam.lens)[0];
+  const scale=CFC.apertureScale(lens.id);
+  let idx=scale.indexOf(Number(state.cam.aperture));
+  if (idx<0){ state.cam.aperture=CFC.snapAperture(lens.id, state.cam.aperture)[0]; idx=Math.max(0, scale.indexOf(state.cam.aperture)); }
+  fillSelect($('apSel'), scale.map(a=>({value:String(a),label:'f/'+a})), String(state.cam.aperture));
+  const film=CAM.films.filter(f=>f.id===state.cam.film)[0];
+  fillSelect($('isoSel'), [{value:String(film.iso), label:String(film.iso)}], String(film.iso));
+  // 상단 표기
+  const r = CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,process:state.cam.process,
+    aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,
+    width: state.src.canvas ? state.src.canvas.width : 900, sceneLuma: null});
+  $('vfFormat').textContent = fmtLabel(r);
+  $('genFormat').textContent = fmtLabel(r);
+  $('drFormat').textContent = fmtLabel(r);
+  setExp('exp', r); setExp('gen', r); setExp('dr', r);
+  const procName=(CAM.processes.filter(p=>p.id===state.cam.process)[0]||{}).name||'';
+  $('drProc').textContent = procName;
+  $('genInfo').innerHTML = $('srcInfo').innerHTML;
+  $('devMode').textContent = state.mode==='preset' ? '· 프리셋 '+PROFILES[state.prof].short : '· 공통 프로파일';
+  $('rigPresetBack').style.display = state.presetActive ? 'inline-block' : 'none';
+  // 공통 정보 줄
+  if (state.mode==='preset'){
+    const p=PROFILES[state.prof];
+    $('camRead').innerHTML='<span>프리셋 <b>'+p.short+'</b></span><span>판형 <b>'+p.format+'</b></span>'
+      +'<span>f/<b>'+p.fnum+'</b></span><span>초점 <b>'+p.focal+' mm</b></span><span>현상 <b>'+p.process_type+'</b></span>';
+    $('warn').style.display='none'; $('warn').innerHTML='';
+    return;
+  }
+  $('camRead').innerHTML =
+    '<span>화각 <b>'+r.equiv_mm+' mm</b>(35mm 환산)</span>'+
+    '<span>필름 <b>'+r.film_name.replace('Kodak ','').replace('Ilford ','').replace('Fujichrome ','')+'</b></span>'+
+    '<span>인화 <b>'+r.process_name+'</b></span>'+
+    '<span>심도 <b>'+r.dof.grade+'</b> · 배경 흐림 '+r.dof.blur_px+' px</span>'+
+    '<span>노출계 <b>'+r.meter.grade+'</b></span>';
+  if (r.warnings.length){
+    /* 경고는 '이번 컷의 근거' 위에 한 번만 표시 */
+  }
+}
+function setExp(prefix, r){
+  const s=$(prefix+'Shutter'), a=$(prefix+'Ap'), i=$(prefix+'Iso');
+  if (s) s.textContent = r.shutter;
+  if (a) a.textContent = 'f/'+r.aperture;
+  if (i) i.textContent = 'ISO '+r.film_iso;
+}
+
+$('bodySel').onchange=()=>{ setBody($('bodySel').value); };
+$('lensSel').onchange=()=>{ state.cam.lens=$('lensSel').value; state.presetActive=false; ensureProcess(); paintRig(); scheduleDraw(); };
+$('filmSel').onchange=()=>{ state.cam.film=$('filmSel').value; state.presetActive=false; ensureProcess(); paintRig(); paintProcGrid(); scheduleDraw(); };
+$('shutterSel').onchange=()=>{ state.cam.shutter=$('shutterSel').value; paintRig(); scheduleDraw(); };
+$('apSel').onchange=()=>{ state.cam.aperture=parseFloat($('apSel').value); paintRig(); scheduleDraw(); };
+
 function setBody(id){
   state.cam.body=id;
+  state.presetActive=false; if (state.tab==='darkroom') state.mode='camera';
   const b=CAM.bodies.filter(x=>x.id===id)[0];
   if (b.fixed_lens_id) state.cam.lens=b.fixed_lens_id;
   else {
     const ok=CAM.lenses.filter(l=>l.mounts.indexOf(b.mount)>=0);
     if (!ok.some(l=>l.id===state.cam.lens)){
       const nat=ok.filter(l=>l.native_mounts.indexOf(b.mount)>=0);
-      state.cam.lens = (nat[0]||ok[0]||{id:state.cam.lens}).id;
+      state.cam.lens=(nat[0]||ok[0]||{id:state.cam.lens}).id;
     }
   }
   const lens=CAM.lenses.filter(l=>l.id===state.cam.lens)[0];
-  state.cam.aperture = Math.max(Number(lens.max_aperture), Math.min(22, Number(state.cam.aperture)));
-  ensureProcess();
-  paintCameraUI(); scheduleDraw();
-}
-function paintLenses(){
-  const box=$('lensRow'); box.innerHTML='';
-  const body=CAM.bodies.filter(x=>x.id===state.cam.body)[0];
-  CAM.lenses.forEach(l=>{
-    const fits = l.mounts.indexOf(body.mount)>=0;
-    const el=document.createElement('button');
-    el.className='chip'+(state.cam.lens===l.id?' on':'');
-    el.disabled = !fits;
-    const cov = CAM.compat.coverage_rank[l.coverage_format] < CAM.compat.coverage_rank[body.format];
-    el.innerHTML='<b>'+l.name+'</b><span class="g">'+(fits?(cov?'화면 못 덮음':'호환'):'마운트 불가')+' · '+CAM.formats[l.coverage_format].label+'용</span>';
-    el.onclick=()=>{ state.cam.lens=l.id; ensureProcess(); paintCameraUI(); scheduleDraw(); };
-    box.appendChild(el);
-  });
-}
-function paintFilms(){
-  const box=$('filmRow'); box.innerHTML='';
-  CAM.films.forEach(f=>{
-    const el=document.createElement('button');
-    el.className='chip'+(state.cam.film===f.id?' on':'');
-    el.innerHTML='<b>'+f.name.replace('Kodak ','').replace('Ilford ','').replace('Fujichrome ','')+'</b><span class="g">ISO '+f.iso+' · '+f.kind+'</span>';
-    el.onclick=()=>{ state.cam.film=f.id; ensureProcess(); paintCameraUI(); scheduleDraw(); };
-    box.appendChild(el);
-  });
-}
-function paintProcesses(){
-  const box=$('procRow'); box.innerHTML='';
-  const film=CAM.films.filter(f=>f.id===state.cam.film)[0];
-  CAM.processes.forEach(p=>{
-    const st=(film.processes||{})[p.id]||'blocked';
-    const el=document.createElement('button');
-    el.className='chip'+(state.cam.process===p.id?' on':'');
-    el.disabled = st==='blocked';
-    el.innerHTML='<b>'+p.name+'</b><span class="g">'+(st==='native'?'정상 경로':st==='possible'?'중간 단계 필요':'이 필름에 없음')+' · '+p.type+'</span>';
-    el.title = st==='blocked' ? (film.process_notes||'') : '';
-    el.onclick=()=>{ state.cam.process=p.id; paintCameraUI(); scheduleDraw(); };
-    box.appendChild(el);
-  });
+  state.cam.aperture=Math.max(Number(lens.max_aperture), Math.min(22, Number(state.cam.aperture)));
+  if (b.shutter_speeds.indexOf(state.cam.shutter)<0) state.cam.shutter=b.shutter_speeds[Math.min(3,b.shutter_speeds.length-1)];
+  ensureProcess(); paintRig(); applyFormatToSource(); scheduleDraw();
 }
 function ensureProcess(){
   const film=CAM.films.filter(f=>f.id===state.cam.film)[0];
@@ -1458,186 +1553,226 @@ function ensureProcess(){
     state.cam.process = native[0] || possible[0] || state.cam.process;
   }
 }
-function paintCameraUI(){
-  paintBodies(); paintLenses(); paintFilms(); paintProcesses();
-  const body=CAM.bodies.filter(b=>b.id===state.cam.body)[0];
-  const lens=CAM.lenses.filter(l=>l.id===state.cam.lens)[0];
-  // 조리개 슬라이더: 표준 스톱 인덱스
-  const avail=CFC.apertureScale(lens.id);
-  let idx=avail.indexOf(Number(state.cam.aperture));
-  if (idx<0){ state.cam.aperture=CFC.snapAperture(lens.id, state.cam.aperture)[0]; idx=Math.max(0, avail.indexOf(Number(state.cam.aperture))); }
-  $('ap').max = Math.max(0, avail.length-1);
-  $('ap').value = idx;
-  $('apO').textContent = 'f/'+state.cam.aperture;
-  // 셔터
-  const sel=$('shutterSel');
-  if (sel.dataset.body!==body.id){
-    sel.dataset.body=body.id; sel.innerHTML='';
-    body.shutter_speeds.forEach(s=>{ const o=document.createElement('option'); o.value=s; o.textContent=s; sel.appendChild(o); });
+function applyFormatToSource(){
+  if (!state.src.canvas || state.mode==='preset') return;
+  if (state.src.source==='TEST_SCENE' && state.src.scene){
+    loadSource(sceneFor(state.src.scene), CFC.SCENE_NAMES[state.src.scene], 'TEST_SCENE', state.src.scene);
+  } else {
+    loadSource(cropToFormat(state.src.canvas, state.src.canvas.width, state.src.canvas.height), state.src.name, state.src.source);
   }
-  if (body.shutter_speeds.indexOf(state.cam.shutter)<0) state.cam.shutter=body.shutter_speeds[Math.min(5,body.shutter_speeds.length-1)];
-  sel.value=state.cam.shutter;
-  $('shutterO').textContent=state.cam.shutter;
-  // 초점
-  const stops=[800,1200,2000,3000,5000,10000,20000,50000,100000];
-  $('focus').max=stops.length-1;
-  let fi=0, bestD=1e12;
-  stops.forEach((m,i)=>{ const d=Math.abs(Math.log(m)-Math.log(state.cam.focus)); if (d<bestD){bestD=d; fi=i;} });
-  $('focus').value=fi;
-  $('focusO').textContent = state.cam.focus>=1000 ? (state.cam.focus/1000).toFixed(state.cam.focus%1000?1:0)+' m' : state.cam.focus+' mm';
-  $('evCam').value=state.cam.ev; $('evCamO').textContent=Number(state.cam.ev).toFixed(1)+' EV';
-  $('pushCam').value=state.cam.push; $('pushCamO').textContent=Number(state.cam.push).toFixed(1);
-  $('contrastCam').value=state.cam.contrast; $('contrastCamO').textContent=Number(state.cam.contrast).toFixed(2);
-  $('gridToggle').textContent = state.cam.grid ? '격자 켜짐' : '격자 꺼짐';
-  $('gridToggle').classList.toggle('primary', state.cam.grid);
 }
-
 function autoShutter(){
   const body=CAM.bodies.filter(b=>b.id===state.cam.body)[0];
-  const lens=CAM.lenses.filter(l=>l.id===state.cam.lens)[0];
   const film=CAM.films.filter(f=>f.id===state.cam.film)[0];
-  const ap=Number(state.cam.aperture);
   let best=state.cam.shutter, bestErr=1e9;
   body.shutter_speeds.forEach(s=>{
-    const m=CFC.meterMetrics(ap, CFC.shutterSeconds(s), Number(film.iso), state.src.luma);
+    const m=CFC.meterMetrics(Number(state.cam.aperture), CFC.shutterSeconds(s), Number(film.iso), state.src.luma);
     if (Math.abs(m.stops)<bestErr){ bestErr=Math.abs(m.stops); best=s; }
   });
   state.cam.shutter=best;
   const sel=$('shutterSel'); if (sel) sel.value=best;
-  $('shutterO').textContent=best;
 }
 
+/* --------------------------------------------------------- 노출계·근거 */
+function paintExposure(r){
+  const stops=r.meter.stops;
+  $('meterMark').style.left=Math.max(0,Math.min(100, 50+stops*16.6))+'%';
+  $('meterLbl').textContent = r.meter.label+(Math.abs(stops)>=0.1?' '+(stops>0?'+':'')+stops.toFixed(1)+'스톱':'');
+}
+function paintExposurePreset(prof){
+  $('meterMark').style.left='50%';
+  $('meterLbl').textContent='프리셋 · 측광 없음';
+}
 function paintCamera(prof, f){
   const r=prof.resolve;
-  // 노출계
-  const stops=r.meter.stops;
-  const pct = Math.max(0, Math.min(100, 50 + stops*16.6));
-  $('meterMark').style.left = pct+'%';
-  $('meterLbl').textContent = r.meter.label+(Math.abs(stops)>=0.1?' '+(stops>0?'+':'')+stops.toFixed(1)+'스톱':'');
-  $('shootMeta').innerHTML = '<b>'+r.format_label+'</b> · '+r.mask+'<br>f/'+r.aperture+' · '+r.shutter+' · 초점 '+(r.focus_mm/1000).toFixed(1)+' m<br>'
-    +'심도 '+fmtDist(r.dof.near_mm)+' ~ '+(r.dof.far_mm==null?'∞':fmtDist(r.dof.far_mm))+' · 배경 흐림 '+r.dof.blur_px+' px';
-  $('camRead').innerHTML =
-    '<span>화각 <b>'+r.equiv_mm+' mm</b>(35mm 환산)</span>'+
-    '<span>필름 <b>'+r.film_name.replace('Kodak ','').replace('Ilford ','').replace('Fujichrome ','')+'</b></span>'+
-    '<span>인화 <b>'+r.process_name+'</b></span>'+
-    '<span>피사계심도 <b>'+r.dof.grade+'</b></span>'+
-    '<span>노출계 <b>'+r.meter.grade+'</b></span>';
-  // 경고
-  const w=$('compat');
-  if (r.warnings.length){
-    w.style.display='block'; w.className='warn'+(r.blocked?' bad':'');
-    w.innerHTML = (r.blocked?'<b>이 조합은 성립하지 않습니다.</b><br>':'')+r.warnings.join('<br>');
-  } else { w.style.display='none'; w.innerHTML=''; }
-  // 이번 컷 근거
-  const ops=[
-    ['C','노출·측광', '평균 선형 휘도 '+state.src.luma.toFixed(3)+' · EV '+r.meter.ev_settings+' (필요 '+r.meter.ev_required+')'],
-    [r.dof.grade,'피사계심도', 'CoC '+r.dof.coc_inf_mm+'mm · 흐림 '+r.dof.blur_px+'px · 초점면 반경 '+r.dof.near_zone],
-    [f.halation_grade,'헐레이션', '강도 '+f.halation.toFixed(2)+' (시드 등급)'],
-    ['C','비네팅', 'f/'+r.aperture+' · cos⁴'+(r.coverage_status==='coverage_warning'?' + 이미지서클 부족':'')],
-    [f.curve_grade,'필름 곡선', f.curve_method||''],
-    [prof.process.grade,'인화', r.process_name+' · 대비 ×'+prof.process.contrast],
-    [f.rms_grade,'그레인', 'RMS '+f.rms+' · 판형 '+r.format_label],
-  ];
-  const sum={A:0,B:0,C:0,U:0}; ops.forEach(o=>sum[o[0]]=(sum[o[0]]||0)+1);
+  const ops=cameraOps(prof,f);
   $('camEvidence').innerHTML = ops.map(o=>'<div style="margin:2px 0"><span class="grade g'+o[0]+'">'+o[0]+'</span><b>'+o[1]+'</b> — '+o[2]+'</div>').join('')
-    + '<div style="margin-top:6px">단계 등급 분포 '+['A','B','C','U'].map(g=>'<span class="grade g'+g+'">'+g+' '+(sum[g]||0)+'</span>').join('')+'</div>'
-    + '<div style="margin-top:6px">입력 <b>'+prof.capture_type+'</b> → 결과 <b>SIMULATED</b> · no_promotion ✔ · 매니페스트 <b>camera_mode</b> 포함</div>';
-  const us = (f.u_paths||[]).slice(0,8);
+    + '<div style="margin-top:6px">단계 등급 분포 '+gradeDist(ops)+'</div>'
+    + '<div style="margin-top:6px">입력 <b>'+prof.capture_type+'</b> → <b>SIMULATED</b> · no_promotion ✔</div>'
+    + (r.warnings.length?'<div class="warn'+(r.blocked?' bad':'')+'" style="display:block">'+(r.blocked?'<b>이 조합은 성립하지 않습니다.</b><br>':'')+r.warnings.join('<br>')+'</div>':'');
+  const us=(f.u_paths||[]).slice(0,8);
   $('uListCam').innerHTML = us.length ? 'U(미확인) 경로 '+us.length+'건 — '+us.map(u=>'<code>'+u+'</code>').join(' · ') : '';
 }
-function fmtDist(mm){ return mm>=1000 ? (mm/1000).toFixed(mm<10000?1:0)+' m' : Math.round(mm)+' mm'; }
-
-function paintEvidence(prof, f){
-  const rows = [
-    ['A','노출·선형화', 'sRGB → 선형, EV '+Number(state.params.ev).toFixed(1)+' · 푸시 '+Number(state.params.push).toFixed(1)+'스톱'],
-    ['B','푸시/풀 보상', '제조사 EI 범위 안에서 곡선 기울기·포그 보상(계수는 근사)'],
-    ['C','헐레이션', '강도 '+f.halation.toFixed(2)+' (수치 등급 '+f.halation_grade+')'],
-    ['C','비네팅·회절', 'f/'+prof.fnum+' · 초점 '+prof.focal+'mm'+(prof.focal_estimated?'(U→50mm 폴백)':'')+' · cos⁴ 근사'],
-    [f.curve_grade,'필름 곡선', prof.short+' · '+(f.curve_method||'')],
-    ['C','현상', '기울기 ×'+(1+0.10*Math.max(Number(state.params.push),0)).toFixed(2)+' · 현상 온도 기준값'],
-    [f.rms_grade,'그레인', 'RMS '+f.rms+' × 판형 '+prof.format+' × 강도 '+Number(state.params.grain).toFixed(2)],
-    ['C','인화/스캔', '중간농도 앵커 · 유효 감마 '+(f.gamma*Number(state.params.contrast)).toFixed(2)+' (인화지·스캐너 U)'],
-    ['C','색', '채도 ×'+f.sat.toFixed(2)+' · 층간 크로스토크 근사'],
+function gradeDist(ops){
+  const sum={A:0,B:0,C:0,U:0}; ops.forEach(o=>sum[o[0]]=(sum[o[0]]||0)+1);
+  return ['A','B','C','U'].map(g=>'<span class="grade g'+g+'">'+g+' '+(sum[g]||0)+'</span>').join('');
+}
+function cameraOps(prof,f){
+  const r=prof.resolve;
+  const procName=(CAM.processes.filter(p=>p.id===state.cam.process)[0]||{}).name||'';
+  return [
+    ['C','노출·측광','평균 휘도 '+state.src.luma.toFixed(3)+' · EV '+r.meter.ev_settings+' (필요 '+r.meter.ev_required+')'],
+    [r.dof.grade,'피사계심도','CoC '+r.dof.coc_inf_mm+'mm · 흐림 '+r.dof.blur_px+'px'],
+    [f.halation_grade,'헐레이션','강도 '+f.halation.toFixed(2)],
+    ['C','비네팅','f/'+r.aperture+' · cos⁴'+(r.coverage_status==='coverage_warning'?' + 이미지서클 부족':'')],
+    [f.curve_grade,'필름 곡선',f.curve_method||''],
+    [f.rms_grade,'입자','RMS '+f.rms+' · '+r.format_label+' · 강도 '+Number(state.dev.grain).toFixed(2)],
+    [prof.process?prof.process.grade:'C','인화',procName+' · 대비 ×'+((prof.process&&prof.process.contrast)||1)],
   ];
-  $('evidence').innerHTML = rows.map(r =>
-    '<div style="margin:3px 0"><span class="grade g'+r[0]+'">'+r[0]+'</span><b>'+r[1]+'</b> — '+r[2]+'</div>').join('')
-    + '<div style="margin-top:6px">프로파일 근거 분포 '+['A','B','C','U'].map(g=>'<span class="grade g'+g+'">'+g+' '+(prof.evidence[g]||0)+'</span>').join('')+'</div>'
-    + '<div style="margin-top:6px">입력 <b>'+(prof.capture_type||'AI_GENERATED')+'</b> → 결과 <b>SIMULATED</b> · 프로파일 성격 <b>'+(f.simulation_class||'APPROXIMATION')+'</b> · no_promotion ✔</div>';
-  const us = f.u_paths || [];
-  $('uList').innerHTML = us.length ? 'U(미확인) 경로 '+us.length+'건 — '+us.map(u=>'<code>'+u+'</code>').join(' · ') : '';
-  $('warn').innerHTML = f.curve_grade==='C'
-    ? '이 필름은 도해 앵커로 만든 근사 곡선입니다(C). 실측 대조 전입니다.'
-    : '곡선은 데이터시트 도해에서 뽑았지만(A), 인화·스캐너 프로파일은 아직 없습니다(U).';
+}
+function paintEvidence(prof, f){
+  let rows;
+  if (state.mode==='preset'){
+    rows = [
+      ['A','노출·선형화','EV '+Number(state.dev.exposure).toFixed(1)+' · 푸시 '+Number(state.dev.push).toFixed(1)],
+      ['C','헐레이션','강도 '+f.halation.toFixed(2)+' ('+f.halation_grade+')'],
+      ['C','비네팅·회절','f/'+prof.fnum+' · 초점 '+prof.focal+'mm'],
+      [f.curve_grade,'필름 곡선',prof.short],
+      [f.rms_grade,'입자','RMS '+f.rms+' × '+prof.format],
+      ['C','인화/스캔','유효 감마 '+(f.gamma*Number(state.dev.contrast)).toFixed(2)],
+    ];
+    $('evidence').innerHTML = rows.map(r=>'<div style="margin:3px 0"><span class="grade g'+r[0]+'">'+r[0]+'</span><b>'+r[1]+'</b> — '+r[2]+'</div>').join('')
+      + '<div style="margin-top:6px">프로파일 근거 '+['A','B','C','U'].map(g=>'<span class="grade g'+g+'">'+g+' '+(prof.evidence[g]||0)+'</span>').join('')+'</div>'
+      + '<div style="margin-top:6px">입력 <b>'+(prof.capture_type||'AI_GENERATED')+'</b> → <b>SIMULATED</b> · no_promotion ✔</div>';
+    $('warn').innerHTML = f.curve_grade==='C'
+      ? '이 필름은 도해 앵커로 만든 근사 곡선입니다(C). 실측 대조 전입니다.'
+      : '곡선은 데이터시트 도해에서 뽑았지만(A), 인화·스캐너 프로파일은 아직 없습니다(U).';
+  } else {
+    const ops=cameraOps(prof,f);
+    $('evidence').innerHTML = ops.map(r=>'<div style="margin:3px 0"><span class="grade g'+r[0]+'">'+r[0]+'</span><b>'+r[1]+'</b> — '+r[2]+'</div>').join('')
+      + '<div style="margin-top:6px">단계 등급 분포 '+gradeDist(ops)+'</div>'
+      + '<div style="margin-top:6px">입력 <b>'+(prof.capture_type||'AI_GENERATED')+'</b> → <b>SIMULATED</b> · no_promotion ✔</div>';
+    $('warn').innerHTML = '심도·비네팅은 초점거리·조리개·판형에서 계산한 근사(C)입니다. 렌즈 실측 MTF·T스톱은 아직 없습니다(U).';
+  }
+  const us=f.u_paths||[];
+  $('uList').innerHTML = us.length ? 'U(경로) '+us.length+'건 — '+us.map(u=>'<code>'+u+'</code>').join(' · ') : '';
 }
 
-/* ------------------------------------------------------------ 암실 UI */
+/* ------------------------------------------------------- 인화 카드 6종 */
+const PROC_KR={ra4:'RA-4 컬러 인화',silver:'실버 젤라틴 · 은염',cyanotype:'시아노타입',
+  vandyke:'반다이크 브라운',platinum:'백금·팔라듐 인화',wetplate:'습판 콜로디온'};
+let procCache = {};
+function centerSquare(canvas, n){
+  const cv=document.createElement('canvas'); cv.width=n; cv.height=n;
+  const s=Math.min(canvas.width, canvas.height);
+  cv.getContext('2d').drawImage(canvas, (canvas.width-s)/2, (canvas.height-s)/2, s, s, 0, 0, n, n);
+  return cv;
+}
+function previewFor(procId){
+  const key=state.src.version+'|'+state.cam.film+'|'+procId+'|'+state.cam.body+'|'+state.cam.aperture;
+  if (procCache[key]) return procCache[key];
+  try{
+    const src=centerSquare(state.src.canvas, 132);
+    const cam=Object.assign({}, state.cam, {process:procId});
+    const prof=CFC.cameraProfile(cam, null, 132);
+    const out=render(src, prof, {ev:-prof.resolve.meter.stops, push:0, contrast:1, grain:0, seed:1});
+    const cv=document.createElement('canvas'); cv.width=132; cv.height=132;
+    cv.getContext('2d').putImageData(out,0,0);
+    const url=cv.toDataURL('image/jpeg',0.82);
+    procCache[key]=url; return url;
+  }catch(e){ return ''; }
+}
+let procPending=null;
+function paintProcGrid(){
+  if (procPending) clearTimeout(procPending);
+  procPending=setTimeout(renderProcGrid, 160);
+}
+function renderProcGrid(){
+  if (!state.src.canvas) return;
+  const grid=$('procGrid'); if (!grid) return;
+  const film=CAM.films.filter(f=>f.id===state.cam.film)[0];
+  grid.innerHTML='';
+  CAM.processes.forEach(p=>{
+    const st=(film.processes||{})[p.id]||'blocked';
+    const card=document.createElement('button');
+    card.className='proccard'+((state.mode!=='preset' && state.cam.process===p.id)?' on':'');
+    card.disabled = st==='blocked';
+    card.innerHTML='<img alt="'+p.name+' 프리뷰" src="'+previewFor(p.id)+'"><span class="nm">'+p.name+'</span>'
+      +'<span class="kr">'+(PROC_KR[p.id]||p.type)+(st==='blocked'?' · 이 필름에 없음':(st==='possible'?' · 중간 단계':' · 정상 경로'))+'</span>';
+    card.onclick=()=>{ state.cam.process=p.id; state.presetActive=false; if (state.tab==='darkroom') state.mode='camera';
+      paintRig(); paintProcGrid(); scheduleDraw(); };
+    grid.appendChild(card);
+  });
+}
+
+/* ------------------------------------------------------- CONTACT SHEET */
+function makeThumb(canvas){
+  const n=180; const cv=centerSquare(canvas, n);
+  return cv.toDataURL('image/jpeg', 0.8);
+}
+function rollMeta(){
+  const body=CAM.bodies.filter(b=>b.id===state.cam.body)[0];
+  const lens=CAM.lenses.filter(l=>l.id===state.cam.lens)[0];
+  const film=CAM.films.filter(f=>f.id===state.cam.film)[0];
+  const lensShort=(lens?lens.name:'').replace(/\s*f\/.*$/,'').toUpperCase();
+  const filmShort=(film?film.name:'').replace('Kodak ','').replace('Ilford ','').replace('Fujichrome ','').toUpperCase();
+  return (body?body.name.toUpperCase():'')+' · '+lensShort+' · '+filmShort;
+}
+function addToRoll(canvas, name, source, scene, rendered){
+  // 밀착인화 썸네일은 '현상 결과'(rendered)로 만든다 — 롤은 인화된 컷의 기록이다
+  const thumbSrc = (rendered && rendered.width) ? rendered : canvas;
+  state.roll.push({canvas:canvas, thumb:makeThumb(thumbSrc), name:name, source:source, scene:scene||null,
+    meta:rollMeta(), t:Date.now()});
+  if (state.roll.length>8) state.roll.shift();
+  paintSheet();
+}
+function paintSheet(){
+  const grid=$('sheetGrid'); if (!grid) return;
+  const r=CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,process:state.cam.process,
+    aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1});
+  const stock = r.format==='135' ? '135' : (r.format==='4x5' ? 'SHEET' : '120');
+  $('rollLabel').textContent='ROLL '+String(state.rollNo).padStart(3,'0')+' · '+stock;
+  grid.innerHTML='';
+  for (let i=0;i<6;i++){
+    const item=state.roll[i];
+    const b=document.createElement('button');
+    b.className='frame'+(item?'':' empty');
+    b.innerHTML= item ? '<img alt="컷 '+(i+1)+'" src="'+item.thumb+'"><span class="n">'+String(i+1).padStart(2,'0')+'</span>'
+                      : '<span class="n">'+String(i+1).padStart(2,'0')+'</span>';
+    if (item){
+      b.onclick=()=>{
+        state.presetActive=false; state.mode='camera';
+        loadSource(item.canvas, item.name, item.source, item.scene);
+        setTab('darkroom');
+      };
+    }
+    grid.appendChild(b);
+  }
+  $('sheetFoot').textContent = state.roll.length ? (state.roll[state.roll.length-1].meta||rollMeta()) : rollMeta();
+}
+
+/* ------------------------------------------------------------ 프리셋 */
 function paintProfiles(){
   const box=$('profiles'); box.innerHTML='';
   PROFILES.forEach((p,i)=>{
     const b=document.createElement('button');
-    b.className='chip'+(i===state.prof && state.mode==='darkroom'?' on':'');
-    b.innerHTML='<b>'+p.title.split(' ')[0]+'</b> '+p.short.replace(/\s*\(.*\)/,'')+'<span class="g">'+p.format+' · '+p.process_type+' · ISO '+p.iso+'</span>';
-    b.onclick=()=>{ state.mode='darkroom'; state.prof=i; writeLS(LS.prof,i); paintProfiles(); scheduleDraw(); };
+    b.className='chip'+(state.mode==='preset' && i===state.prof?' on':'');
+    b.innerHTML='<b>'+p.title.split(' ')[0]+'</b> '+p.short.replace(/\s*\(.*\)/,'')+'<span class="g">'+p.format+' · '+p.process_type+'</span>';
+    b.onclick=()=>{ state.presetActive=true; state.mode='preset'; state.prof=i; writeLS(LS.prof,i);
+      paintProfiles(); paintRig(); paintProcGrid(); scheduleDraw(); };
     box.appendChild(b);
   });
 }
+$('rigPresetBack').onclick=()=>{ state.presetActive=false; state.mode='camera'; paintProfiles(); paintRig(); paintProcGrid(); scheduleDraw(); };
 
-/* -------------------------------------------------------------- 슬라이더 */
-const sliders=[
-  ['ev','evO', v=>v.toFixed(1)+' EV'],
-  ['push','pushO', v=>v.toFixed(1)],
-  ['contrast','contrastO', v=>v.toFixed(2)],
-  ['grain','grainO', v=>v.toFixed(2)],
-];
-sliders.forEach(([id,out,fmt])=>{
-  const el=$(id); if(!el) return;
-  const set=()=>{ state.params[id]=parseFloat(el.value); $(out).textContent=fmt(state.params[id]); };
+/* -------------------------------------------------------------- 현상 슬라이더 */
+function devSlider(id,out,fmt,key){
+  const el=$(id);
+  const set=()=>{ state.dev[key]=parseFloat(el.value); $(out).textContent=fmt(state.dev[key]); };
   set(); el.addEventListener('input', ()=>{ set(); scheduleDraw(); });
-});
-
-/* 카메라 컨트롤 */
-$('ap').addEventListener('input', ()=>{
-  const lens=CAM.lenses.filter(l=>l.id===state.cam.lens)[0];
-  const avail=CFC.apertureScale(lens.id);
-  state.cam.aperture = avail[parseInt($('ap').value,10)] || lens.max_aperture;
-  $('apO').textContent='f/'+state.cam.aperture;
-  scheduleDraw();
-});
-$('focus').addEventListener('input', ()=>{
-  const stops=[800,1200,2000,3000,5000,10000,20000,50000,100000];
-  state.cam.focus = stops[parseInt($('focus').value,10)];
-  $('focusO').textContent = state.cam.focus>=1000 ? (state.cam.focus/1000).toFixed(state.cam.focus%1000?1:0)+' m' : state.cam.focus+' mm';
-  scheduleDraw();
-});
-$('shutterSel').addEventListener('change', ()=>{ state.cam.shutter=$('shutterSel').value; $('shutterO').textContent=state.cam.shutter; scheduleDraw(); });
-$('evCam').addEventListener('input', ()=>{ state.cam.ev=parseFloat($('evCam').value); $('evCamO').textContent=Number(state.cam.ev).toFixed(1)+' EV'; scheduleDraw(); });
-$('pushCam').addEventListener('input', ()=>{ state.cam.push=parseFloat($('pushCam').value); $('pushCamO').textContent=Number(state.cam.push).toFixed(1); scheduleDraw(); });
-$('contrastCam').addEventListener('input', ()=>{ state.cam.contrast=parseFloat($('contrastCam').value); $('contrastCamO').textContent=Number(state.cam.contrast).toFixed(2); scheduleDraw(); });
-$('gridToggle').onclick=()=>{ state.cam.grid=!state.cam.grid; paintCameraUI(); drawOverlay(); };
-$('focusCenter').onclick=()=>{ state.cam.focusPoint={x:0.5,y:0.5}; drawOverlay(); scheduleDraw(); };
-
-/* -------------------------------------------------------------- 비교선 */
-function setSplit(pct){
-  afterWrap.style.clipPath='inset(0 0 0 '+pct+'%)';
-  handle.style.left=pct+'%';
 }
-let dragging=false;
+devSlider('ev','evO', v=>v.toFixed(1)+' EV','exposure');
+devSlider('push','pushO', v=>v.toFixed(1),'push');
+devSlider('contrast','contrastO', v=>v.toFixed(2),'contrast');
+devSlider('grain','grainO', v=>v.toFixed(2),'grain');
+
+/* -------------------------------------------------------------- 비교·제스처 */
 function moveTo(clientX){
   const r=stage.getBoundingClientRect();
   const pct=Math.min(100,Math.max(0,(clientX-r.left)/r.width*100));
-  setSplit(pct);
+  afterWrap.style.clipPath='inset(0 0 0 '+pct+'%)';
 }
+let dragging=false;
 stage.addEventListener('pointerdown', e=>{
   if (state.live) return;
-  const r=stage.getBoundingClientRect();
-  const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
-  if (state.tab==='camera' && state.mode==='camera' && e.shiftKey){
-    state.cam.focusPoint={x:Math.max(0,Math.min(1,x)), y:Math.max(0,Math.min(1,y))};
+  if (state.tab==='camera' && e.shiftKey){
+    const r=stage.getBoundingClientRect();
+    state.cam.focusPoint={x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)), y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))};
     drawOverlay(); scheduleDraw(); return;
   }
-  dragging=true; moveTo(e.clientX);
+  dragging=true;
 });
-window.addEventListener('pointerup', ()=> dragging=false);
+window.addEventListener('pointerup', ()=>{ if(dragging){ dragging=false; applyView(); } });
 window.addEventListener('pointermove', e=>{ if(dragging) moveTo(e.clientX); });
 window.addEventListener('resize', ()=> drawOverlay());
 
@@ -1665,49 +1800,50 @@ function shutterSound(){
 
 /* --------------------------------------------------------- 입력 소스 */
 function cropToFormat(imgOrVideo, iw, ih, sourceCanvas){
-  const ar = state.mode==='camera' ? CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,
-      process:state.cam.process,aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1}).aspect : iw/ih;
+  const ar=CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,
+    process:state.cam.process,aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1}).aspect;
   const cv=document.createElement('canvas');
-  const targetW=Math.min(iw, state.mode==='camera'?Math.round(maxSide()):iw);
+  const targetW=Math.min(iw, Math.round(maxSide()));
   const targetH=Math.round(targetW/ar);
   cv.width=targetW; cv.height=targetH;
   const g=cv.getContext('2d');
-  // 중앙 크롭
   let sw=iw, sh=ih;
-  if (iw/ih > ar) sw = ih*ar; else sh = iw/ar;
-  const sx=(iw-sw)/2, sy=(ih-sh)/2;
-  g.drawImage(sourceCanvas||imgOrVideo, sx, sy, sw, sh, 0, 0, targetW, targetH);
+  if (iw/ih > ar) sw=ih*ar; else sh=iw/ar;
+  g.drawImage(sourceCanvas||imgOrVideo, (iw-sw)/2, (ih-sh)/2, sw, sh, 0, 0, targetW, targetH);
   return cv;
 }
-
 function sceneFor(kind){
-  const ar = state.mode==='camera' ? CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,
-      process:state.cam.process,aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1}).aspect : 0.67;
-  const w = maxSide(), h = Math.round(w/ar);
+  const ar=CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,
+    process:state.cam.process,aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1}).aspect;
+  const w=maxSide(), h=Math.round(w/ar);
   return SCENES[kind](w,h);
 }
-
-$('mkChart').onclick=()=>{ state.mode='darkroom'; paintProfiles(); loadSource(makeChart(maxSide(), Math.round(maxSide()*0.72)), '테스트 차트(로컬 생성)','TEST_SCENE'); };
-$('mkScene').onclick=()=>{ state.mode='darkroom'; paintProfiles(); const s=maxSide(); loadSource(SCENES.landscape(s, Math.round(s*0.67)), CFC.SCENE_NAMES.landscape,'TEST_SCENE'); };
 document.querySelectorAll('[data-scene]').forEach(b=>{
   b.onclick=()=>{
-    state.mode='camera';
+    state.presetActive=false; state.mode='camera';
     const kind=b.dataset.scene;
-    loadSource(sceneFor(kind), CFC.SCENE_NAMES[kind], 'TEST_SCENE');
+    const cv=sceneFor(kind);
+    loadSource(cv, CFC.SCENE_NAMES[kind], 'TEST_SCENE', kind);
+    draw();
+    addToRoll(cv, CFC.SCENE_NAMES[kind], 'TEST_SCENE', kind, afterCv);
   };
 });
+$('mkChart').onclick=()=>{ state.presetActive=true; state.mode='preset'; paintProfiles(); paintRig();
+  loadSource(makeChart(maxSide(), Math.round(maxSide()*0.72)), '테스트 차트(로컬 생성)','TEST_SCENE'); };
+$('mkScene').onclick=()=>{ state.presetActive=true; state.mode='preset'; paintProfiles(); paintRig();
+  const s=maxSide(); loadSource(SCENES.landscape(s, Math.round(s*0.67)), CFC.SCENE_NAMES.landscape,'TEST_SCENE'); };
 
-function readUpload(file, onDone){
+function readUpload(file, thenDark){
   const url=URL.createObjectURL(file);
   const img=new Image();
   img.onload=()=>{
-    const cv = state.mode==='camera' ? cropToFormat(img, img.width, img.height) :
-      (function(){ const s=maxSide(); const sc=Math.min(1, s/Math.max(img.width,img.height));
-        const c=document.createElement('canvas'); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc);
-        c.getContext('2d').drawImage(img,0,0,c.width,c.height); return c; })();
+    const cv=cropToFormat(img, img.width, img.height);
     URL.revokeObjectURL(url);
+    state.presetActive=false; state.mode='camera';
     loadSource(cv, file.name, 'UPLOAD');
-    if (onDone) onDone();
+    draw();
+    addToRoll(cv, file.name, 'UPLOAD', null, afterCv);
+    if (thenDark) setTab('darkroom');
   };
   img.src=url;
 }
@@ -1715,7 +1851,7 @@ function readUpload(file, onDone){
   const el=$(id); if(!el) return;
   el.addEventListener('change', e=>{
     const f=e.target.files && e.target.files[0]; if(!f) return;
-    readUpload(f); e.target.value='';
+    readUpload(f, id==='file'); e.target.value='';
   });
 });
 
@@ -1725,25 +1861,21 @@ video.playsInline=true; video.muted=true;
 
 async function startLive(){
   if (state.live){ stopLive(); return; }
-  const box=$('srcInfo');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    box.innerHTML='이 브라우저/환경에서는 실시간 카메라를 쓸 수 없습니다(보안 컨텍스트 필요). 테스트 씬이나 업로드를 쓰세요.';
+    $('srcInfo').innerHTML='이 브라우저/환경에서는 실시간 카메라를 쓸 수 없습니다(보안 컨텍스트 필요). 갤러리에서 사진을 불러오세요.';
     return;
   }
   try{
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1280}}, audio:false});
     state.stream=stream; video.srcObject=stream; await video.play();
     state.live=true;
-    $('liveBtn').textContent='실시간 끄기';
-    $('liveBtn').classList.add('primary');
+    $('liveBtn').classList.add('on');
     stage.classList.add('live');
-    $('tagL').textContent='VIEWFINDER · 실시간'; $('tagR').textContent='';
-    beforeCv.style.display='block';
-    state.src.luma = 0.18;
+    setView('simulation');
     loopLive();
-    box.innerHTML='실시간 카메라 연결됨 — 구도를 잡고 셔터를 누르면 그 프레임이 촬영됩니다.';
+    $('srcInfo').innerHTML='실시간 카메라 연결됨 — 셔터를 누르면 그 프레임이 촬영됩니다.';
   }catch(e){
-    box.innerHTML='카메라를 열지 못했습니다: '+(e&&e.name?e.name:'')+' — 권한을 허용했는지, https 또는 localhost인지 확인하세요.';
+    $('srcInfo').innerHTML='카메라를 열지 못했습니다: '+(e&&e.name?e.name:'')+' — 권한 허용 여부와 https(또는 localhost)인지 확인하세요.';
   }
 }
 function stopLive(){
@@ -1751,35 +1883,26 @@ function stopLive(){
   if (state.rafId) cancelAnimationFrame(state.rafId), state.rafId=0;
   if (state.stream){ state.stream.getTracks().forEach(t=>t.stop()); state.stream=null; }
   video.srcObject=null;
-  $('liveBtn').textContent='실시간 카메라';
-  $('liveBtn').classList.remove('primary');
+  const b=$('liveBtn'); if (b) b.classList.remove('on');
   stage.classList.remove('live');
 }
 function loopLive(){
   if (!state.live) return;
   state.rafId=requestAnimationFrame(loopLive);
   const now=performance.now();
-  if (now-state.lastLive < 90) return;
+  if (now-state.lastLive<90) return;
   state.lastLive=now;
   const vw=video.videoWidth, vh=video.videoHeight;
   if (!vw || !vh) return;
-  const W=Math.min(900, Math.round(stage.getBoundingClientRect().width || 900));
-  const ar = CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,process:state.cam.process,
-    aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1}).aspect;
-  const H=Math.round(W/ar);
-  if (beforeCv.width!==W || beforeCv.height!==H){ beforeCv.width=W; beforeCv.height=H; }
-  const g=beforeCv.getContext('2d');
-  let sw=vw, sh=vh;
-  if (vw/vh > ar) sw=vh*ar; else sh=vw/ar;
-  g.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,W,H);
-  // 비네팅 미리보기(간이)
+  const W=Math.min(760, Math.round(stage.getBoundingClientRect().width||760));
   const r=CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,process:state.cam.process,
     aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1});
-  const vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*0.25,W/2,H/2,Math.max(W,H)*0.72);
-  vg.addColorStop(0,'rgba(0,0,0,0)');
-  const mech=Math.min(0.5, 0.018*(8/Math.max(r.aperture,1.4))*(r.coverage_status==='coverage_warning'?1.8:1));
-  vg.addColorStop(1,'rgba(0,0,0,'+mech.toFixed(3)+')');
-  g.fillStyle=vg; g.fillRect(0,0,W,H);
+  const H=Math.round(W/r.aspect);
+  if (beforeCv.width!==W||beforeCv.height!==H){ beforeCv.width=W; beforeCv.height=H; }
+  const g=beforeCv.getContext('2d');
+  let sw=vw, sh=vh;
+  if (vw/vh>r.aspect) sw=vh*r.aspect; else sh=vw/r.aspect;
+  g.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,W,H);
   drawOverlay();
 }
 $('liveBtn').onclick=startLive;
@@ -1787,45 +1910,39 @@ $('liveBtn').onclick=startLive;
 /* ------------------------------------------------------------- 셔터 */
 $('shoot').onclick=()=>{
   shutterSound();
-  const fl=$('flash'); fl.style.opacity='0.9'; setTimeout(()=>{fl.style.opacity='0';}, 90);
+  const fl=$('flash'); fl.style.opacity='0.85'; setTimeout(()=>{fl.style.opacity='0';}, 90);
   if (state.live){
     const vw=video.videoWidth, vh=video.videoHeight;
-    if (!vw){ return; }
+    if (!vw) return;
     const cv=cropToFormat(video, vw, vh);
     loadSource(cv, '실시간 카메라 촬영', 'LIVE_CAMERA');
+    draw();
+    addToRoll(cv, '실시간 카메라 촬영', 'LIVE_CAMERA', null, afterCv);
+    setTimeout(()=> setTab('darkroom'), 280);
     return;
   }
-  if (!state.src.canvas){
-    loadSource(sceneFor('landscape'), CFC.SCENE_NAMES.landscape, 'TEST_SCENE');
-    return;
-  }
-  // 같은 입력을 다시 현상(셔터 = 다시 한 컷)
-  scheduleDraw();
-  $('fps').textContent='—';
-  setTimeout(()=>{ draw(); }, 30);
+  if (!state.src.canvas) return;
+  draw();
+  addToRoll(state.src.canvas, state.src.name, state.src.source, state.src.scene, afterCv);
 };
 
 /* --------------------------------------------------------------- 기록 */
 function saveCombo(){
   const hist=readLS(LS.hist, []);
-  if (state.mode==='camera'){
-    const r=CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,process:state.cam.process,
-      aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:1});
+  if (state.mode==='preset'){
+    const p=PROFILES[state.prof];
+    hist.unshift({t:Date.now(), kind:'preset', prof:state.prof, name:p.short, title:p.title, sub:'프리셋'});
+    writeLS(LS.prof, state.prof);
+  } else {
+    const r=CFC.cameraProfile(state.cam, state.src.luma, 900).resolve;
     hist.unshift({t:Date.now(), kind:'camera', cam:JSON.parse(JSON.stringify(state.cam)),
       name:r.body_name+' + '+r.lens_name, sub:r.film_name+' · '+r.process_name});
     writeLS(LS.cam, state.cam);
-  } else {
-    const prof=PROFILES[state.prof];
-    hist.unshift({t:Date.now(), kind:'darkroom', prof:state.prof, name:prof.short, title:prof.title,
-      sub:'EV '+Number(state.params.ev).toFixed(1)+' · P'+Number(state.params.push).toFixed(1),
-      params:Object.assign({}, state.params)});
-    writeLS(LS.prof, state.prof); writeLS(LS.params, state.params);
   }
   writeLS(LS.hist, hist.slice(0,10));
   paintHist(); paintHistCam();
 }
 $('save').onclick=saveCombo; $('saveCam').onclick=saveCombo;
-
 function histItem(h, box){
   const b=document.createElement('button'); b.className='h';
   const d=new Date(h.t);
@@ -1833,13 +1950,12 @@ function histItem(h, box){
   b.innerHTML='<b>'+h.name+'</b>'+when+' · '+(h.sub||'');
   b.onclick=()=>{
     if (h.kind==='camera'){
-      state.mode='camera'; state.cam=Object.assign({}, state.cam, h.cam);
-      state.tab==='darkroom' && setTab('camera');
-      paintCameraUI(); scheduleDraw();
+      state.presetActive=false; state.mode='camera';
+      state.cam=Object.assign({}, state.cam, h.cam);
+      paintRig(); scheduleDraw();
     } else {
-      state.mode='darkroom'; state.prof=h.prof; Object.assign(state.params, h.params||{});
-      sliders.forEach(([id,out,fmt])=>{ $(id).value=state.params[id]; $(out).textContent=fmt(state.params[id]); });
-      paintProfiles(); scheduleDraw();
+      state.presetActive=true; state.mode='preset'; state.prof=h.prof;
+      paintProfiles(); paintRig(); scheduleDraw();
     }
   };
   box.appendChild(b);
@@ -1857,18 +1973,23 @@ function paintHistCam(){
   box.innerHTML=''; hist.forEach(h=> histItem(h, box));
 }
 $('reset').onclick=()=>{
-  state.params={ev:0,push:0,contrast:1,grain:1,seed:20261210};
-  sliders.forEach(([id,out,fmt])=>{ $(id).value=state.params[id]; $(out).textContent=fmt(state.params[id]); });
+  state.dev={exposure:0,push:0,contrast:1,grain:1};
+  ['ev','push','contrast','grain'].forEach((id,i)=>{
+    const el=$(id); if(!el) return;
+    el.value=[0,0,1,1][i];
+  });
+  $('evO').textContent='0.0 EV'; $('pushO').textContent='0.0'; $('contrastO').textContent='1.00'; $('grainO').textContent='1.00';
   scheduleDraw();
 };
 
-/* --------------------------------------------------- v0.3 매니페스트 */
+/* --------------------------------------------------- Shooting Record */
 function buildManifest(){
-  return CFC.manifestFor({mode:state.mode, cam:state.cam, profIndex:state.prof, params:state.params,
+  const entry = state.mode==='preset' ? 'preset'
+    : (state.tab==='generate' ? 'generate' : (state.tab==='camera' ? 'camera' : 'darkroom'));
+  return CFC.manifestFor({entry:entry, cam:state.cam, profIndex:state.prof, dev:state.dev, seed:state.seed,
     src:{name:state.src.name, width:state.src.canvas?state.src.canvas.width:1,
          height:state.src.canvas?state.src.canvas.height:1, source:state.src.source, luma:state.src.luma}});
 }
-
 function copyText(txt, btn, label){
   const done=()=>{ const old=btn.textContent; btn.textContent=label||'복사됨'; setTimeout(()=>{btn.textContent=old;},1400); };
   if (navigator.clipboard && navigator.clipboard.writeText){
@@ -1884,7 +2005,6 @@ function fallbackCopy(txt,done){
 $('manifest').onclick=()=> copyText(JSON.stringify(buildManifest(),null,1), $('manifest'), '복사됨 (JSON)');
 $('manifestCam').onclick=()=> copyText(JSON.stringify(buildManifest(),null,1), $('manifestCam'), '복사됨 (JSON)');
 
-/* PNG 내려받기 */
 function downloadPNG(){
   if (!state.src.canvas) return;
   const cp=currentProfile(); const prof=cp.prof;
@@ -1892,7 +2012,7 @@ function downloadPNG(){
     if (!blob) return;
     const d=new Date(), p2=n=>String(n).padStart(2,'0');
     const slug=(prof.short||'CFC').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
-    const body=(state.mode==='camera'? (cfcBodySlug()+'_'):'');
+    const body=(state.mode==='camera' ? (state.cam.body||'').replace(/[^A-Za-z0-9]+/g,'-')+'_' : 'preset_');
     const a=document.createElement('a');
     a.href=URL.createObjectURL(blob);
     a.download='CFC_'+body+slug+'_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())+'.png';
@@ -1900,10 +2020,9 @@ function downloadPNG(){
     setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   },'image/png');
 }
-function cfcBodySlug(){ return (state.cam.body||'').replace(/[^A-Za-z0-9]+/g,'-'); }
 $('dl').onclick=downloadPNG; $('dlCam').onclick=downloadPNG;
 
-/* ------------------------------------------------------------ AI 슬롯 */
+/* ------------------------------------------------------------ GENERATE */
 const FILM_LOOK={
   'kodak:portra400':'warm neutral skin tones, gentle highlight rolloff, fine grain, soft contrast, subtle cyan shadows',
   'kodak:trix400':'classic black-and-white, deep blacks that keep detail, pronounced grain, medium contrast',
@@ -1913,7 +2032,10 @@ const FILM_LOOK={
 const PROC_LOOK={
   ra4:'printed on RA-4 color paper, glossy surface, natural color balance',
   silver:'silver gelatin fiber print, neutral warm black-and-white, deep blacks, matte surface',
-  cyanotype:'cyanotype blueprint print, Prussian blue monochrome, matte paper texture, soft highlights'
+  cyanotype:'cyanotype blueprint print, Prussian blue monochrome, matte paper texture, soft highlights',
+  vandyke:'Vandyke brown print, warm sepia-brown tones, cream highlights, matte paper',
+  platinum:'platinum/palladium print, neutral silver-grey, very long tonal scale, soft highlights',
+  wetplate:'wet plate collodion look, cool brown-black, high contrast, subtle edge artifacts'
 };
 function buildAiPrompt(){
   const c=state.cam;
@@ -1925,38 +2047,23 @@ function buildAiPrompt(){
   const light=($('aiLight').value||'').trim() || (proc.type==='mono'?'soft directional daylight':'warm late-afternoon side light');
   const comp=($('aiComp').value||'').trim() || 'eye-level, subject slightly off-centre, clean background';
   const ratio = r.format==='135' ? '3:2' : (r.format==='6x6' ? '1:1' : '5:4');
-  const lines=[
-    'Create a photograph for an analog film camera simulation.',
-    '',
-    'Subject: '+subj+'.',
-    'Lighting: '+light+'.',
-    'Composition: '+comp+'.',
-    '',
+  return [
+    'Create a photograph for an analog film camera simulation.','',
+    'Subject: '+subj+'.','Lighting: '+light+'.','Composition: '+comp+'.','',
     'Camera: '+r.body_name+' with a '+r.lens_name+' lens, shot at f/'+r.aperture+', '+r.focal_mm+' mm on '+r.format_label+' ('+ratio+' frame), focus at '+(r.focus_mm/1000).toFixed(1)+' m.',
     'Film: '+film.name+' (ISO '+film.iso+', '+film.kind+') — '+(FILM_LOOK[c.film]||film.kind)+'.',
     'Print/process: '+proc.name+' — '+(PROC_LOOK[c.process]||proc.type)+'.',
     'Depth of field: '+dofWords(r.dof.blur_px)+' (background blur ≈ '+r.dof.blur_px+' px at 900 px width), natural optical falloff, slight corner vignetting.',
     'Look: authentic analog photograph, visible film grain, halation around bright highlights, gentle highlight rolloff, true-to-film color, no digital sharpening.',
     'Avoid: CGI, 3D render, HDR look, plastic skin, text, captions, watermark, frame border, oversaturated digital colors.',
-  ];
-  return lines.join('\n');
+  ].join('\n');
 }
-function dofWords(px){ return px>12 ? 'very shallow' : px>6 ? 'shallow' : px>2 ? 'moderate' : 'deep'; }
-
-$('aiBuild').onclick=()=>{
-  state.ai.prompt=buildAiPrompt();
-  $('aiPrompt').textContent=state.ai.prompt;
-  aiStatus('프롬프트를 만들었습니다 — 조합을 바꾸면 다시 만들어 주세요.','');
-};
-$('aiCopy').onclick=()=>{
-  if (!state.ai.prompt) state.ai.prompt=buildAiPrompt();
-  $('aiPrompt').textContent=state.ai.prompt;
-  copyText(state.ai.prompt, $('aiCopy'), '복사됨');
-};
-
-function aiStatus(msg, cls){
-  const el=$('aiStatus'); el.textContent=msg; el.className='status'+(cls?' '+cls:'');
-}
+function dofWords(px){ return px>12?'very shallow':px>6?'shallow':px>2?'moderate':'deep'; }
+$('aiBuild').onclick=()=>{ state.ai.prompt=buildAiPrompt(); $('aiPrompt').textContent=state.ai.prompt;
+  aiStatus('프롬프트를 만들었습니다 — 프로파일을 바꾸면 다시 만들어 주세요.',''); };
+$('aiCopy').onclick=()=>{ if (!state.ai.prompt) state.ai.prompt=buildAiPrompt();
+  $('aiPrompt').textContent=state.ai.prompt; copyText(state.ai.prompt,$('aiCopy'),'복사됨'); };
+function aiStatus(msg, cls){ const el=$('aiStatus'); el.textContent=msg; el.className='status'+(cls?' '+cls:''); }
 const KEYSTORE=(p)=>'cfc.byok.'+p;
 function loadKey(){
   const p=$('prov').value;
@@ -1976,44 +2083,36 @@ $('aiForget').onclick=()=>{
   ['gemini','openai'].forEach(p=>{ try{ localStorage.removeItem(KEYSTORE(p)); }catch(e){} });
   $('key').value=''; $('remember').checked=false; aiStatus('저장된 키를 지웠습니다. 메모리 값도 비웠습니다.','');
 };
-
 $('aiGo').onclick=async ()=>{
-  const key=($('key').value||'').trim();
-  const prov=$('prov').value;
-  const model=($('aiModel').value||'').trim();
+  const key=($('key').value||'').trim(), prov=$('prov').value, model=($('aiModel').value||'').trim();
   if (!key){ aiStatus('API 키가 없습니다. 키를 넣거나, 프롬프트를 복사해 공급자 화면에서 쓰세요.','err'); return; }
   if ($('remember').checked) writeLS(KEYSTORE(prov), key);
-  const prompt = state.ai.prompt || buildAiPrompt();
+  const prompt=state.ai.prompt || buildAiPrompt();
   state.ai.prompt=prompt; $('aiPrompt').textContent=prompt;
   aiStatus('생성 중… ('+prov+(model?' · '+model:'')+')','');
   $('aiGo').disabled=true;
   try{
     let dataUrl;
     if (prov==='openai'){
-      const size = (function(){
-        const r=CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,process:state.cam.process,
-          aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:900});
-        return r.aspect>1.15 ? '1536x1024' : (r.aspect<0.9 ? '1024x1536' : '1024x1024');
-      })();
+      const r=CFC.camResolve({body:state.cam.body,lens:state.cam.lens,film:state.cam.film,process:state.cam.process,
+        aperture:state.cam.aperture,shutter:state.cam.shutter,focus:state.cam.focus,width:900});
+      const size=r.aspect>1.15?'1536x1024':(r.aspect<0.9?'1024x1536':'1024x1024');
       const res=await fetch('https://api.openai.com/v1/images/generations',{
-        method:'POST',
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+        method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
         body:JSON.stringify({model:model||'gpt-image-1', prompt:prompt, n:1, size:size})
       });
       if (!res.ok) throw new Error('HTTP '+res.status+' '+(await res.text()).slice(0,240));
       const j=await res.json();
-      const b64 = j.data && j.data[0] && (j.data[0].b64_json || null);
+      const b64=j.data && j.data[0] && j.data[0].b64_json;
       if (!b64) throw new Error('응답에 이미지가 없습니다: '+JSON.stringify(j).slice(0,200));
       dataUrl='data:image/png;base64,'+b64;
     } else {
       const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model||'gemini-2.5-flash-image')+':generateContent?key='+encodeURIComponent(key);
-      const res=await fetch(url,{
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({contents:[{parts:[{text:prompt}]}], generationConfig:{responseModalities:['IMAGE']}})
-      });
+      const res=await fetch(url,{method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({contents:[{parts:[{text:prompt}]}], generationConfig:{responseModalities:['IMAGE']}})});
       if (!res.ok) throw new Error('HTTP '+res.status+' '+(await res.text()).slice(0,240));
       const j=await res.json();
-      const parts=(j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts)||[];
+      const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
       const imgPart=parts.filter(p=>p.inlineData||p.inline_data)[0];
       if (!imgPart) throw new Error('응답에 이미지가 없습니다: '+JSON.stringify(j).slice(0,200));
       const inl=imgPart.inlineData||imgPart.inline_data;
@@ -2022,22 +2121,21 @@ $('aiGo').onclick=async ()=>{
     state.ai.url=dataUrl;
     $('aiResult').src=dataUrl; $('aiResult').style.display='block';
     $('aiUse').disabled=false;
-    aiStatus('생성 완료 — 「이 이미지로 현상하기」를 누르면 같은 조합으로 현상합니다.','ok');
+    aiStatus('생성 완료 — 「이 이미지로 촬영 → DARKROOM」을 누르면 같은 프로파일로 현상합니다.','ok');
   }catch(e){
     aiStatus('생성 실패: '+(e&&e.message?e.message:e)+'\n\n키·모델·크레딧을 확인하고, 브라우저 요청이 막히면(CORS) 프롬프트를 복사해 공급자 화면에서 쓰세요.','err');
-  }finally{
-    $('aiGo').disabled=false;
-  }
+  }finally{ $('aiGo').disabled=false; }
 };
-
 $('aiUse').onclick=()=>{
   if (!state.ai.url) return;
   const img=new Image();
   img.onload=()=>{
     const cv=cropToFormat(img, img.width, img.height);
-    state.mode='camera';
+    state.presetActive=false; state.mode='camera';
     loadSource(cv, 'AI 생성 이미지(BYOK)', 'AI_BYOK');
-    setTab('camera');
+    draw();
+    addToRoll(cv, 'AI 생성 이미지(BYOK)', 'AI_BYOK', null, afterCv);
+    setTab('darkroom');
   };
   img.src=state.ai.url;
 };
@@ -2046,24 +2144,25 @@ $('aiUse').onclick=()=>{
 window.addEventListener('beforeunload', ()=> stopLive());
 
 (function boot(){
-  const savedTab=readLS(LS.tab,'camera');
-  const savedCam=readLS(LS.cam,null);
+  // ?fresh=1 — 저장된 상태를 무시하고 기본 조합(Hasselblad 503CW · Tri-X 400)으로 시작
+  const FRESH=/[?&]fresh=1/.test(location.search);
+  const savedTab=FRESH?'camera':readLS(LS.tab,'camera');
+  const savedCam=FRESH?null:readLS(LS.cam,null);
   if (savedCam) state.cam=Object.assign(state.cam, savedCam, {focusPoint:state.cam.focusPoint});
-  const savedProf=readLS(LS.prof,0);
-  const savedParams=readLS(LS.params,null);
+  const savedProf=FRESH?0:readLS(LS.prof,0);
   state.prof=(typeof savedProf==='number' && PROFILES[savedProf])?savedProf:0;
-  if (savedParams) Object.assign(state.params, savedParams);
-  sliders.forEach(([id,out,fmt])=>{ const el=$(id); if(!el) return;
-    el.value=state.params[id]; $(out).textContent=fmt(state.params[id]); });
-  paintProfiles(); paintCameraUI(); paintHist(); paintHistCam(); loadKey();
-  state.mode='camera';
+  setView(FRESH?'simulation':readLS(LS.view,'simulation'));
+  paintHist(); paintHistCam(); loadKey();
+  state.mode='camera'; state.presetActive=false;
+  paintProfiles();
   const s=maxSide();
-  loadSource(SCENES.landscape(s, Math.round(s/1.5)), CFC.SCENE_NAMES.landscape, 'TEST_SCENE');
-  setTab(savedTab==='darkroom'||savedTab==='ai'?savedTab:'camera');
-  setSplit(50);
+  loadSource(SCENES.landscape(s, Math.round(s*0.75)), CFC.SCENE_NAMES.landscape, 'TEST_SCENE', 'landscape');
+  paintRig(); paintSheet();
+  setTab(savedTab==='generate'||savedTab==='darkroom'||savedTab==='camera'?savedTab:'camera');
   aiStatus('대기 중. 프롬프트를 먼저 만들어도 되고, 키를 넣고 바로 생성해도 됩니다.','');
 })();
 })();
+
 </script>
 </body>
 </html>
