@@ -8,7 +8,7 @@
 <meta property="og:title" content="CFC 암실 — 필름별 사진기">
 <meta property="og:description" content="바디·렌즈·필름·인화를 조합해 한 컷. 판형별 심도·비네팅·필름 룩을 브라우저에서 바로 확인합니다.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316130f'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23e0563a' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23e8b45c'/%3E%3C/svg%3E">
-<title>CFC. — 필름 카메라 시뮬레이터 · 공개 데모 v0.3</title>
+<title>CFC. — 필름 카메라 시뮬레이터 · 공개 데모 v0.3.2</title>
 <style>
   :root{
     --bg:#08080a; --app:#0c0c0e; --card:#141416; --card2:#191a1d; --line:#27272c; --line2:#333339;
@@ -19,7 +19,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans)}
   body{display:flex;justify-content:center}
-  .app{width:100%;max-width:520px;min-height:100dvh;background:var(--app);
+  .app{width:100%;max-width:520px;min-width:0;min-height:100dvh;background:var(--app);
     padding-bottom:calc(20px + env(safe-area-inset-bottom));position:relative}
   /* 상단 */
   .topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 8px}
@@ -121,10 +121,10 @@
   .meterRow{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;color:var(--muted);margin-bottom:10px}
   .caption{text-align:center;font-size:10px;letter-spacing:.19em;color:#6f6f78;padding:12px 0 2px}
   /* 일반 카드/섹션 */
-  main{padding-bottom:8px}
-  .panel{display:none;padding:4px 0 8px}
+  main{padding-bottom:8px;min-width:0}
+  .panel{display:none;padding:4px 0 8px;min-width:0}
   .panel.on{display:block}
-  .card{background:var(--card);border-radius:16px;margin:12px 12px 0;padding:14px}
+  .card{background:var(--card);border-radius:16px;margin:12px 12px 0;padding:14px;min-width:0}
   .card h2,.sec-title{font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--muted);
     margin:0 0 10px;text-transform:uppercase}
   .sec-title .sub{text-transform:none;letter-spacing:0;font-weight:400;color:var(--dim)}
@@ -149,7 +149,7 @@
   .field input[type=text],.field input[type=password],.field textarea,.field select{
     width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--card2);
     border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-  .field textarea{min-height:58px;resize:vertical}
+  .field textarea{min-height:104px;line-height:1.62;resize:vertical}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .ctl{display:grid;grid-template-columns:74px 1fr 64px;align-items:center;gap:10px;margin:10px 0}
   .ctl span{font-size:11.5px;color:var(--muted)}
@@ -180,15 +180,36 @@
   .frame.empty{background:#0f0f11}
   .frame.empty .n{color:#4d4d54;background:none}
   .sheet-foot{font-size:10.5px;letter-spacing:.11em;color:#a9a9b1;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
-  /* 인화 카드 */
-  .procgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .proccard{border:1px solid transparent;background:none;padding:0;text-align:left;cursor:pointer;border-radius:12px}
+  /* 인화 카드 — 가로 슬라이드(캐러셀) v0.3.2 */
+  .procrail{min-width:0;position:relative}
+  .procgrid{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+    padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none;min-width:0}
+  .procgrid::-webkit-scrollbar{display:none}
+  .proccard{flex:0 0 156px;width:156px;max-width:156px;scroll-snap-align:start;
+    border:1px solid transparent;background:none;padding:0;text-align:left;cursor:pointer;border-radius:12px}
   .proccard img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;display:block;background:#000}
   .proccard .nm{display:block;font-size:13px;font-weight:600;margin-top:7px}
   .proccard .kr{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
   .proccard.on img{outline:2px solid var(--red);outline-offset:1px}
   .proccard.on .nm{color:var(--red)}
   .proccard:disabled{opacity:.32;cursor:not-allowed}
+  .railhint{display:flex;justify-content:space-between;align-items:center;font-size:10px;
+    letter-spacing:.06em;color:#6f6f78;margin:-2px 0 6px}
+  /* 폰 카메라 촬영(네이티브 capture) 버튼 */
+  .shotbtn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;
+    margin:10px 16px 0;padding:14px 14px;border-radius:14px;border:1.5px solid var(--line2);
+    background:var(--card);color:var(--ink);font-size:14.5px;font-weight:600;letter-spacing:.01em;
+    cursor:pointer;overflow:hidden;-webkit-user-select:none;user-select:none}
+  .shotbtn:active{background:#202026}
+  .shotbtn .ico{font-size:18px;line-height:1}
+  .shotbtn em{display:block;font-style:normal;font-size:10.5px;font-weight:400;color:var(--muted);margin-top:2px}
+  .shotbtn.hot{border-color:var(--red);background:rgba(224,86,58,.16)}
+  .shotbtn input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+  .bannerbtn{display:block;margin-top:8px;width:100%;font:inherit;font-size:12.5px;font-weight:600;
+    padding:11px 12px;border-radius:10px;border:1px solid rgba(224,86,58,.75);
+    background:rgba(224,86,58,.22);color:#fff;cursor:pointer}
+  .bannerbtn.info{border-color:rgba(232,180,92,.7);background:rgba(232,180,92,.2);color:#fff7e6}
   .foot{font-size:10px;line-height:1.7;color:#5d5d65;padding:16px 16px 4px;text-align:center}
   .hist{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
   .h{flex:0 0 auto;border:1px solid var(--line);border-radius:11px;padding:8px 10px;font-size:10.5px;
@@ -248,6 +269,11 @@
         <button id="shoot" aria-label="셔터"></button>
         <button id="liveBtn" class="iconbtn" title="실시간 카메라 켜기/끄기">◉</button>
       </div>
+      <label class="shotbtn" id="shotBtnWrap">
+        <span class="ico">📷</span>
+        <span>카메라로 찍기<em>폰 카메라 앱이 바로 열립니다</em></span>
+        <input type="file" id="camShot" accept="image/*" capture="environment">
+      </label>
       <div class="caption">DIGITAL PHOTOGRAPHIC SIMULATION</div>
 
       <div class="card">
@@ -292,15 +318,15 @@
 
       <div class="card">
         <h2>가상 촬영 프롬프트</h2>
-        <div class="note" style="margin-top:0">카메라·렌즈·필름·인화지 선택이 프롬프트에 그대로 들어갑니다. 장면만 정하면 됩니다.</div>
-        <label class="field"><span>피사체</span><input type="text" id="aiSubject" placeholder="예: 비 온 뒤 골목에서 우산을 든 사람"></label>
-        <label class="field"><span>조명</span><input type="text" id="aiLight" placeholder="예: 해 질 무렵 역광, 젖은 노면 반사"></label>
-        <label class="field"><span>구도</span><input type="text" id="aiComp" placeholder="예: 낮은 앵글, 인물을 오른쪽 1/3에"></label>
+        <div class="note" style="margin-top:0">원하는 장면·분위기·피사체를 자유롭게 적으세요. 지금 고른 카메라·렌즈·필름·인화 프로파일은 프롬프트 뒤에 자동으로 붙습니다.</div>
+        <label class="field" style="margin-top:12px"><span>장면 설명</span>
+          <textarea id="aiBrief" rows="5" placeholder="예: 비 온 뒤의 목조 골목. 우산을 든 사람이 화면 오른쪽 1/3에 서 있고, 해 질 무렵의 역광이 젖은 노면에 길게 반사된다. 멀리 담배 연기와 낡은 간판."></textarea>
+        </label>
         <div class="btns">
           <button id="aiBuild" class="primary">프롬프트 만들기</button>
           <button id="aiCopy">프롬프트 복사</button>
         </div>
-        <pre id="aiPrompt" aria-live="polite">피사체·조명·구도를 적고 「프롬프트 만들기」를 누르면, 지금 조합의 필름 특성까지 반영한 CFC 촬영 프롬프트가 여기에 나옵니다.</pre>
+        <pre id="aiPrompt" aria-live="polite">장면을 적으면 지금 조합의 필름 특성까지 반영한 CFC 촬영 프롬프트가 여기에 바로 나옵니다. 「프롬프트 만들기」로 다시 조립할 수도 있습니다.</pre>
       </div>
 
       <div class="card">
@@ -367,7 +393,8 @@
 
       <div class="card">
         <h2>인화 · 대안인화 PRINT <span class="sub">프로세스를 누르면 바로 다시 인화합니다</span></h2>
-        <div class="procgrid" id="procGrid"></div>
+        <div class="railhint"><span>6종 · 옆으로 넘겨 보세요</span><span>← →</span></div>
+        <div class="procrail"><div class="procgrid" id="procGrid"></div></div>
         <div class="note">RA-4·실버 젤라틴·시아노타입은 데이터시트 검증 필름 4종의 계수와 함께 쓰는 정식 경로이고, 반다이크·백금·습판은 <b>인화 톤의 시각 근사(C)</b>입니다. 실제 습판 촬영은 이 엔진 범위 밖입니다.</div>
       </div>
 
@@ -403,7 +430,7 @@
   </main>
 
   <div class="foot">
-    <div class="badge">BIZ-002 CFC Prototype · v0.3 Camera Mode · Local/Zero-Cost Demo (데이터시트 기반 근사 모델, 실측 대조 전)</div><br>
+    <div class="badge">BIZ-002 CFC Prototype · v0.3.2 Camera Mode · Local/Zero-Cost Demo (데이터시트 기반 근사 모델, 실측 대조 전)</div><br>
     BIZ-002 CFC Prototype · Local / Zero-Cost · 결과는 SIMULATED(실측 대조 전)<br>
     A 공식 · B 공인 2차 · C 추정 · U 미확인 — 등급은 시드·레지스트리에서 직접 읽습니다.
   </div>
@@ -1891,9 +1918,11 @@ function downscaleIfHuge(img){
   }
   return {src:src, w:iw, h:ih};
 }
-function readUpload(file, thenDark){
+function readUpload(file, thenDark, srcKind, verb){
   if (!file) return;
+  if (state.live) stopLive();          // 라이브 영상이 들어온 사진을 덮어쓰지 않게 먼저 끈다
   const name=file.name||'사진';
+  const kind=srcKind||'UPLOAD';
   const info=$('drUploadInfo');
   const isImg=(file.type||'').indexOf('image/')===0 || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(name);
   if (!isImg){ showToast('이미지 파일이 아닙니다: '+name+' — JPEG·PNG 사진을 골라 주세요.','bad'); return; }
@@ -1912,12 +1941,12 @@ function readUpload(file, thenDark){
       const big=downscaleIfHuge(img);
       const cv=cropToFormat(big.src, big.w, big.h);
       state.presetActive=false; state.mode='camera';
-      loadSource(cv, name, 'UPLOAD');
+      loadSource(cv, name, kind);
       draw();
-      addToRoll(cv, name, 'UPLOAD', null, afterCv);
+      addToRoll(cv, name, kind, null, afterCv);
       if (thenDark) setTab('darkroom');
       if (info) info.innerHTML='<b>'+name+'</b> · 원본 '+big.w+'×'+big.h+' → 현상 '+cv.width+'×'+cv.height+'px';
-      showToast('사진을 불러왔습니다: '+name+' · '+cv.width+'×'+cv.height+'px','ok');
+      showToast((verb||'사진을 불러왔습니다')+': '+name+' · '+cv.width+'×'+cv.height+'px','ok');
     }catch(err){
       showToast('현상을 준비하지 못했습니다: '+((err&&err.message)||err),'bad');
       if (info) info.innerHTML='<b>업로드 실패</b> · '+name;
@@ -1934,6 +1963,24 @@ function readUpload(file, thenDark){
     e.target.value='';   // 같은 파일을 다시 고를 수 있게 비운다(iOS·안드로이드 공통)
   });
 });
+/* ------------------------------------------------- 네이티브 카메라 폴백
+   <input type=file accept=image/* capture=environment> — Pickle 미니앱 WebView·인앱
+   브라우저처럼 getUserMedia 가 막힌 환경에서도 폰 카메라 앱을 열어 촬영할 수 있다.
+   촬영본은 실시간 셔터와 같은 경로(LIVE_CAMERA → REAL_CAPTURE)로 뷰파인더·콘택트시트에 들어간다. */
+const camShotEl=$('camShot');
+function openNativeCamera(){
+  if (!camShotEl) return false;
+  try{ camShotEl.click(); return true; }
+  catch(_){ return false; }
+}
+if (camShotEl){
+  camShotEl.addEventListener('change', e=>{
+    const f=e.target.files && e.target.files[0];
+    if (!f) return;
+    readUpload(f, false, 'LIVE_CAMERA', '카메라로 촬영한 사진을 현상했습니다');
+    e.target.value='';
+  });
+}
 
 /* --------------------------------------------------------- 실시간 카메라 */
 const video=document.createElement('video');
@@ -1951,6 +1998,8 @@ function liveBanner(msg, kind){
   if (!msg){ b.className='livebanner'; b.innerHTML=''; return; }
   b.className='livebanner on'+(kind?(' '+kind):'');
   b.innerHTML=msg;
+  const shot=b.querySelector('button[data-camshot]');
+  if (shot) shot.onclick=()=>{ openNativeCamera(); };
 }
 
 async function startLive(){
@@ -1960,23 +2009,33 @@ async function startLive(){
     return;
   }
   const md=navigator.mediaDevices;
-  const fail=(title, hint, code)=>{
+  const markNativeHot=()=>{ const w=$('shotBtnWrap'); if(w) w.classList.add('hot'); };
+  /* 실패는 반드시 '폰 카메라로 찍기' 를 한 번에 누를 수 있는 버튼과 함께 보여 준다.
+     getUserMedia 가 막힌 환경(미니앱 WebView·인앱 브라우저·비보안 주소)에서도 촬영이 막히지 않게. */
+  const fail=(title, hint, code, kind)=>{
     liveBanner('<b>'+title+'</b><br>'+hint+(code?(' <span style="opacity:.72">('+code+')</span>'):'')
-      +'<br>▣ 버튼으로 갤러리 사진을 골라도 같은 현상을 할 수 있습니다.','bad');
+      +'<button type="button" class="bannerbtn'+(kind==='info'?' info':'')+'" data-camshot>📷 폰 카메라로 찍기</button>'
+      +'<div style="font-size:11px;opacity:.82;margin-top:6px">▣ 갤러리 사진을 골라도 같은 현상을 할 수 있습니다.</div>',
+      kind||'bad');
     $('srcInfo').innerHTML=title+' — '+hint+(code?(' ('+code+')'):'');
+    markNativeHot();
   };
-  if (!md || !md.getUserMedia){
-    fail('실시간 카메라를 쓸 수 없습니다','이 브라우저/앱은 카메라 접근을 열어 주지 않습니다. Pickle 미니앱 안에서는 앱 정책상 라이브 카메라가 열리지 않습니다 — 공개 데모 주소를 폰 브라우저로 열거나, 아래 사진 올리기(촬영 포함)를 써 주세요.','getUserMedia 사용 불가');
-    return;
-  }
-  if (window.isSecureContext===false){
-    fail('실시간 카메라를 쓸 수 없습니다','https(또는 localhost) 주소가 아니어서 브라우저가 카메라를 막았습니다.','insecure-context');
+  const blocked = (!md || !md.getUserMedia || window.isSecureContext===false);
+  if (blocked){
+    /* 사용자 제스처(◉ 탭) 안에서 곧바로 폰 카메라 앱을 연다 — 한 번 더 누를 필요 없이. */
+    const opened=openNativeCamera();
+    fail('실시간 카메라를 쓸 수 없습니다',
+      opened ? '이 앱/브라우저는 화면 안 실시간 카메라를 열지 못합니다. 대신 폰 카메라 앱을 열었습니다 — 찍고 나면 그 사진이 바로 뷰파인더에 현상됩니다.'
+             : '이 앱/브라우저는 화면 안 실시간 카메라를 열지 못합니다. 아래 「📷 카메라로 찍기」를 눌러 주세요.',
+      (md && md.getUserMedia) ? 'insecure-context' : 'getUserMedia 사용 불가',
+      opened ? 'info' : 'bad');
     return;
   }
   liveBanner('카메라 권한을 확인하는 중…','info');
   let stream=null, lastErr=null;
   const attempts=[
     {video:{facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:960}}, audio:false},
+    {video:{facingMode:{ideal:'environment'}}, audio:false},
     {video:true, audio:false}
   ];
   for (let i=0;i<attempts.length;i++){
@@ -1987,20 +2046,33 @@ async function startLive(){
     const n=(lastErr&&lastErr.name)||'Error';
     const m=(lastErr&&lastErr.message)||'';
     if (n==='NotAllowedError'||n==='SecurityError')
-      fail('카메라 권한이 차단되었습니다','브라우저 주소창의 자물쇠에서 카메라를 허용한 뒤 다시 눌러 주세요. Pickle 미니앱 안에서는 앱 정책상 라이브 카메라가 열리지 않습니다 — 공개 데모 주소를 브라우저로 열거나 사진 올리기(촬영)를 써 주세요.',n);
+      fail('카메라 권한이 차단되었습니다','브라우저 주소창의 자물쇠에서 카메라를 허용한 뒤 다시 눌러 주세요. 앱 안에서는 정책상 라이브 카메라가 막힐 수 있습니다 — 「📷 폰 카메라로 찍기」를 쓰면 바로 촬영됩니다.',n);
     else if (n==='NotFoundError'||n==='DevicesNotFoundError'||n==='OverconstrainedError')
-      fail('카메라 장치를 찾지 못했습니다','카메라가 없는 기기이거나 브라우저가 장치를 감췄습니다.',n);
+      fail('카메라 장치를 찾지 못했습니다','카메라가 없는 기기이거나 브라우저가 장치를 감췄습니다. 「📷 폰 카메라로 찍기」는 기기 카메라 앱을 열어 촬영합니다.',n);
     else if (n==='NotReadableError'||n==='TrackStartError')
-      fail('카메라를 열지 못했습니다','다른 앱(카메라·화상회의)이 카메라를 쓰고 있을 수 있습니다. 그 앱을 닫고 다시 시도해 주세요.',n);
+      fail('카메라를 열지 못했습니다','다른 앱(카메라·화상회의)이 카메라를 쓰고 있을 수 있습니다. 그 앱을 닫고 다시 시도하거나 「📷 폰 카메라로 찍기」를 써 주세요.',n);
     else
-      fail('카메라를 열지 못했습니다',m||'권한 허용 여부와 https 환경을 확인해 주세요.',n);
+      fail('카메라를 열지 못했습니다',m||'권한 허용 여부와 https 환경을 확인해 주세요. 「📷 폰 카메라로 찍기」는 언제나 됩니다.',n);
     return;
   }
   try{
     state.stream=stream;
     video.srcObject=stream;
-    const p=video.play();
-    if (p && p.catch) p.catch(()=>{ /* muted+playsinline 이면 자동재생 거절 뒤에도 디코딩은 이어진다 */ });
+    video.muted=true;
+    /* loadedmetadata(첫 프레임 정보) 를 기다린 뒤 play() — 안드로이드 Chrome·삼성 인터넷·WebView 에서
+       곧바로 play() 하면 디코딩이 멈추거나 거절되어 뷰파인더가 검게 남는 경우가 있다. */
+    await new Promise(resolve=>{
+      if (video.readyState>=1) return resolve();
+      let done=false;
+      const fin=()=>{ if(done) return; done=true; try{clearTimeout(to);}catch(_){}
+        video.removeEventListener('loadedmetadata', fin); video.removeEventListener('loadeddata', fin); resolve(); };
+      const to=setTimeout(fin, 4000);
+      video.addEventListener('loadedmetadata', fin, {once:true});
+      video.addEventListener('loadeddata', fin, {once:true});
+    });
+    if (!state.stream || state.stream.active===false) throw Object.assign(new Error('카메라 스트림이 닫혔습니다'),{name:'StreamEnded'});
+    try{ const p=video.play(); if (p && p.catch) await p.catch(()=>{}); }
+    catch(_){ /* muted+playsinline 이면 자동재생 거절 뒤에도 디코딩은 이어진다 */ }
     state.live=true;
     $('liveBtn').classList.add('on');
     stage.classList.add('live');
@@ -2009,8 +2081,12 @@ async function startLive(){
     liveBanner('<b>실시간 카메라 연결됨</b> — 셔터를 누르면 그 프레임이 촬영되어 DARKROOM으로 넘어갑니다.','ok');
     $('srcInfo').innerHTML='실시간 카메라 연결됨 — 셔터를 누르면 그 프레임이 촬영됩니다.';
     setTimeout(()=>{
-      if (state.live && !video.videoWidth)
-        liveBanner('<b>카메라 영상이 도착하지 않습니다</b><br>앱/브라우저가 영상을 막았을 수 있습니다. ▣ 버튼으로 갤러리 사진을 불러와 주세요.','bad');
+      if (state.live && !video.videoWidth){
+        try{ const p2=video.play(); if (p2 && p2.catch) p2.catch(()=>{}); }catch(_){}
+        liveBanner('<b>카메라 영상이 도착하지 않습니다</b><br>앱/브라우저가 영상을 막았을 수 있습니다. 폰 카메라 앱으로 바로 찍거나 ▣ 갤러리 사진을 써 주세요.'
+          +'<button type="button" class="bannerbtn" data-camshot>📷 폰 카메라로 찍기</button>','bad');
+        const w=$('shotBtnWrap'); if (w) w.classList.add('hot');
+      }
     }, 4000);
   }catch(e){
     try{ stream.getTracks().forEach(t=>t.stop()); }catch(_){}
@@ -2179,19 +2255,29 @@ const PROC_LOOK={
   platinum:'platinum/palladium print, neutral silver-grey, very long tonal scale, soft highlights',
   wetplate:'wet plate collodion look, cool brown-black, high contrast, subtle edge artifacts'
 };
+function aiBriefText(){
+  const el=$('aiBrief');
+  const t=(el && typeof el.value==='string') ? el.value : '';
+  return t.replace(/\r/g,'').trim();
+}
+function asSentence(s){ s=(s||'').trim(); if(!s) return ''; return /[.!?。！？]$/.test(s) ? s : s+'.'; }
 function buildAiPrompt(){
   const c=state.cam;
   const r=CFC.camResolve({body:c.body,lens:c.lens,film:c.film,process:c.process,
     aperture:c.aperture,shutter:c.shutter,focus:c.focus,width:900});
   const film=CAM.films.filter(f=>f.id===c.film)[0];
   const proc=CAM.processes.filter(p=>p.id===c.process)[0];
-  const subj=($('aiSubject').value||'').trim() || 'a quiet scene that shows the film\'s tonal range';
-  const light=($('aiLight').value||'').trim() || (proc.type==='mono'?'soft directional daylight':'warm late-afternoon side light');
-  const comp=($('aiComp').value||'').trim() || 'eye-level, subject slightly off-centre, clean background';
+  /* v0.3.2 — 피사체·조명·구도 3칸을 없애고 자유 텍스트 한 칸으로. 카메라·렌즈·필름·인화
+     프로파일은 이 텍스트 뒤에 자동으로 붙는다. */
+  const brief=aiBriefText();
+  const scene = brief ? asSentence(brief)
+    : 'a quiet scene that shows the film\'s tonal range, '
+      + (proc.type==='mono'?'soft directional daylight':'warm late-afternoon side light')
+      + ', eye-level, subject slightly off-centre, clean background.';
   const ratio = r.format==='135' ? '3:2' : (r.format==='6x6' ? '1:1' : '5:4');
   return [
     'Create a photograph for an analog film camera simulation.','',
-    'Subject: '+subj+'.','Lighting: '+light+'.','Composition: '+comp+'.','',
+    'Scene: '+scene,'',
     'Camera: '+r.body_name+' with a '+r.lens_name+' lens, shot at f/'+r.aperture+', '+r.focal_mm+' mm on '+r.format_label+' ('+ratio+' frame), focus at '+(r.focus_mm/1000).toFixed(1)+' m.',
     'Film: '+film.name+' (ISO '+film.iso+', '+film.kind+') — '+(FILM_LOOK[c.film]||film.kind)+'.',
     'Print/process: '+proc.name+' — '+(PROC_LOOK[c.process]||proc.type)+'.',
@@ -2203,6 +2289,14 @@ function buildAiPrompt(){
 function dofWords(px){ return px>12?'very shallow':px>6?'shallow':px>2?'moderate':'deep'; }
 $('aiBuild').onclick=()=>{ state.ai.prompt=buildAiPrompt(); $('aiPrompt').textContent=state.ai.prompt;
   aiStatus('프롬프트를 만들었습니다 — 프로파일을 바꾸면 다시 만들어 주세요.',''); };
+/* 한 칸 텍스트창: 타이핑하는 대로 프롬프트를 다시 조립해 바로 보여 준다 */
+let aiBriefTimer=0;
+if ($('aiBrief')){
+  $('aiBrief').addEventListener('input', ()=>{
+    clearTimeout(aiBriefTimer);
+    aiBriefTimer=setTimeout(()=>{ state.ai.prompt=buildAiPrompt(); $('aiPrompt').textContent=state.ai.prompt; }, 200);
+  });
+}
 $('aiCopy').onclick=()=>{ if (!state.ai.prompt) state.ai.prompt=buildAiPrompt();
   $('aiPrompt').textContent=state.ai.prompt; copyText(state.ai.prompt,$('aiCopy'),'복사됨'); };
 function aiStatus(msg, cls){ const el=$('aiStatus'); el.textContent=msg; el.className='status'+(cls?' '+cls:''); }
