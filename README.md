@@ -3,7 +3,7 @@
 필름 조합(바디·렌즈·필름·현상)으로 사진을 **비파괴 재현상**해 보는 브라우저 앱입니다.
 사진은 서버로 올라가지 않습니다. 파일 선택 후의 현상·비교·저장은 전부 브라우저 안에서 계산됩니다.
 
-- 상태: **미배포** — 로컬 검수 전용. `git push` / GitHub Pages 배포는 하지 않습니다.
+- 배포: **라이브** — https://dnfkcpswl-afk.github.io/cfc-demo/ (GitHub Pages, 2026-12-16). 로컬 검수는 `bash tests/run-verify.sh` (48단계).
 - 지출 0원: 정적 파일만 사용합니다. 외부 CDN·웹폰트·유료 LUT·클라우드 GPU 없음.
 - 표기: 이 화면의 결과는 **SIMULATED**(실측 원본 아님), 프로파일 성격은 APPROXIMATION 입니다.
 
@@ -71,7 +71,7 @@ BYOK 동의, 프리셋·blocked rig·U 등급 수치 미적용, 재현상 내보
 - **개인정보**: 선택한 사진은 서버로 전송되지 않고 브라우저 안에서만 처리됩니다. EXIF/GPS 는 읽지도, 화면·저장 파일에 쓰지도 않습니다. AI 생성 경로에서는 장면 서술·조합 정보가 외부(Cloudflare Workers AI 또는 사용자가 고른 공급자)로 전송되며, 전송은 사용자가 생성을 누를 때만 일어납니다.
 - **상표**: Kodak, Ilford, Fujifilm, Hasselblad, Nikon, Canon, Pentax, Mamiya, Rolleiflex, Wista 등은 각 소유자의 상표입니다. 이 앱은 제조사와 제휴·후원 관계가 없습니다.
 - **정확성**: 결과는 SIMULATED(APPROXIMATION)이며 실제 필름·광학과 동일하지 않습니다.
-- **라이선스**: © 목동AI청과(MOKDONG AI & CO.) BIZ-002. 내부 검수용이며 배포·재판매하지 않습니다.
+- **라이선스**: © 목동AI청과(MOKDONG AI & CO.) BIZ-002. 라이브 데모로 공개되어 있으며 재판매·상업 재배포는 하지 않습니다.
 
 ---
 
