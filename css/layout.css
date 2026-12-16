@@ -1,0 +1,275 @@
+/* layer: css — 레이아웃: 모바일 단일 컬럼 + ≥1024px 3분할 암실 워크스페이스 */
+.app{
+  display:flex;
+  flex-direction:column;
+  height:100dvh;
+  min-height:100dvh;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(232,180,92,.06), transparent 60%),
+    var(--bg);
+  overflow:hidden;
+}
+
+/* ───────────────────────────── 상단 바 */
+.topbar{
+  flex:0 0 auto;
+  height:var(--topbar-h);
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:0 14px;
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(12,12,14,.98), rgba(12,12,14,.82));
+  backdrop-filter:blur(12px);
+  z-index:20;
+}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand-mark{
+  font-family:var(--mono);
+  font-size:13px;
+  font-weight:700;
+  letter-spacing:.14em;
+  color:var(--bg);
+  background:var(--amber);
+  padding:4px 8px;
+  border-radius:6px;
+}
+.brand-sub{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-ver{font-family:var(--mono);font-size:9px;color:var(--dim);border:1px solid var(--line2);border-radius:4px;padding:1px 4px}
+.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+
+/* 탭 */
+.tabs{display:flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px}
+.tabs--desktop{display:none}
+.tab-btn{
+  border:0;background:transparent;color:var(--muted);
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;
+  padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;
+}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn.is-active{background:var(--card3);color:var(--amber)}
+
+/* ───────────────────────────── 워크스페이스 */
+.workspace{
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+}
+
+/* 좌측 라이브러리 — 모바일에서는 숨김(Contact Sheet 모달·시트로 대체) */
+.rail{display:none}
+
+/* 중앙 스테이지 */
+.stage{
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+  background:#050507;
+}
+.stage-head{
+  flex:0 0 auto;
+  display:flex;align-items:center;gap:8px;
+  padding:8px 12px 4px;
+}
+.stage-film{font-size:10.5px;letter-spacing:.06em;color:var(--amber);text-transform:uppercase}
+.stage-mode{font-size:9.5px;letter-spacing:.08em;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.stage-head .chip--sm{margin-left:auto}
+
+.vp{
+  position:relative;
+  flex:1 1 auto;
+  min-height:120px;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+  padding:6px;
+  background:#000;
+}
+.vp-layer{
+  position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  display:block;
+  border-radius:4px;
+  background:transparent;
+}
+.vp-before{z-index:1;pointer-events:none}
+.vp-after{z-index:2;transition:opacity .12s linear}
+.vp-after.is-hidden{opacity:0}
+.vp-overlay{z-index:3;pointer-events:auto;touch-action:none;background:transparent}
+.vp-badge{
+  position:absolute;left:12px;bottom:12px;z-index:4;
+  font-size:9px;letter-spacing:.1em;color:var(--ink);
+  background:rgba(8,8,10,.72);border:1px solid var(--line2);
+  padding:2px 6px;border-radius:4px;pointer-events:none;
+}
+.flash{
+  position:absolute;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none;
+}
+.flash.is-on{animation:flash .18s ease-out}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+
+.vp-empty{
+  position:absolute;inset:0;z-index:5;display:grid;place-items:center;
+  background:rgba(5,5,7,.86);text-align:center;padding:24px;color:var(--muted);font-size:13px;
+}
+
+.live-banner{
+  flex:0 0 auto;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin:0 12px 6px;padding:8px 10px;
+  border:1px solid var(--line2);border-radius:10px;
+  background:rgba(232,180,92,.07);
+  font-size:12px;color:var(--amber);
+}
+.live-banner[hidden]{display:none}
+
+.stage-foot{
+  flex:0 0 auto;
+  display:flex;align-items:center;gap:8px;
+  padding:4px 12px 8px;
+}
+.stage-foot .spacer{flex:1}
+.live-status{font-size:10px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 하단 액션 바 */
+.actionbar{
+  flex:0 0 auto;
+  height:var(--actionbar-h);
+  display:flex;align-items:center;gap:8px;
+  padding:0 12px calc(env(safe-area-inset-bottom,0px) * .4);
+  border-top:1px solid var(--line);
+  background:linear-gradient(0deg, rgba(12,12,14,.99), rgba(12,12,14,.86));
+  z-index:15;
+}
+.ab-btn{
+  display:flex;flex-direction:column;align-items:center;gap:1px;
+  min-width:52px;min-height:var(--tap);
+  border:0;background:transparent;color:var(--muted);font-size:9.5px;cursor:pointer;
+}
+.ab-icon{font-size:16px;line-height:1}
+.ab-tabs{display:flex;gap:2px;flex:1;justify-content:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px}
+.ab-tab{
+  flex:1;min-height:34px;border:0;background:transparent;color:var(--muted);
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.03em;border-radius:7px;cursor:pointer;
+}
+.ab-tab.is-active{background:var(--card3);color:var(--amber)}
+.ab-cmp{
+  min-width:46px;min-height:var(--tap);border:1px solid var(--line);background:var(--card);
+  color:var(--muted);border-radius:9px;font-size:10px;cursor:pointer;
+}
+.ab-cmp.is-active{border-color:var(--amber);color:var(--amber)}
+.shutter{
+  position:relative;
+  width:60px;height:60px;flex:0 0 auto;
+  border-radius:50%;border:2px solid var(--line2);
+  background:radial-gradient(circle at 50% 40%, #2a2a30, #131316);
+  cursor:pointer;display:grid;place-items:center;
+  transition:transform .1s ease;
+}
+.shutter-ring{display:block;width:40px;height:40px;border-radius:50%;background:var(--red);box-shadow:inset 0 -3px 8px rgba(0,0,0,.45)}
+.shutter:active,.shutter.is-firing{transform:scale(.94)}
+.shutter.is-firing .shutter-ring{background:#f0724f}
+
+/* 상태 바 */
+.statusbar{
+  flex:0 0 auto;
+  height:var(--statusbar-h);
+  display:flex;align-items:center;gap:12px;
+  padding:0 12px;
+  border-top:1px solid #1b1b1f;
+  background:var(--app);
+  color:var(--dim);
+  overflow:hidden;white-space:nowrap;
+}
+.statusbar .mono{font-size:9.5px}
+
+/* ───────────────────────────── 인스펙터 / 바텀시트 (모바일) */
+.inspector{
+  flex:0 0 auto;
+  position:relative;
+  z-index:14;
+  max-height:52dvh;
+  display:flex;flex-direction:column;
+  background:var(--card);
+  border-top:1px solid var(--line2);
+  border-radius:18px 18px 0 0;
+  margin-top:-16px;
+  box-shadow:0 -18px 40px rgba(0,0,0,.5);
+  transition:max-height .22s ease;
+  overflow:hidden;
+}
+.inspector:not(.is-open){max-height:42px}
+.sheet-handle{
+  flex:0 0 auto;height:42px;width:100%;
+  display:grid;place-items:center;
+  background:transparent;border:0;cursor:pointer;
+}
+.sheet-handle span{display:block;width:44px;height:4px;border-radius:2px;background:var(--line2)}
+.inspector-scroll{
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:2px 14px 18px;
+  -webkit-overflow-scrolling:touch;
+}
+.inspector:not(.is-open) .inspector-scroll{display:none}
+
+/* ───────────────────────────── 데스크톱 3분할 */
+@media (min-width:1024px){
+  .brand-sub{font-size:12px}
+  .tabs--desktop{display:flex}
+  .topbar-actions .chip[hidden]{display:none}
+
+  .workspace{
+    display:grid;
+    grid-template-columns:286px minmax(0,1fr) 372px;
+    gap:0;
+    height:100%;
+  }
+  .rail{
+    display:flex;flex-direction:column;gap:0;
+    border-right:1px solid var(--line);
+    background:var(--app);
+    overflow-y:auto;
+    padding:12px 12px 24px;
+  }
+  .stage{border-right:1px solid var(--line)}
+  .stage-head{padding:10px 16px 2px}
+  .vp{padding:10px 16px}
+  .stage-foot{padding:2px 16px 10px}
+
+  .inspector{
+    max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;
+    background:var(--app);
+    overflow:hidden;
+  }
+  .sheet-handle{display:none}
+  .inspector-scroll{padding:14px 16px 32px;display:block!important}
+
+  .actionbar{
+    height:64px;
+    justify-content:center;
+    gap:14px;
+    padding:0 20px;
+  }
+  .ab-btn,.ab-cmp{display:none}
+  .ab-tabs{max-width:420px;flex:0 0 auto}
+  .ab-tab{min-height:32px;font-size:10px}
+  .shutter{width:52px;height:52px}
+  .shutter-ring{width:34px;height:34px}
+  .statusbar{padding:0 18px}
+}
+
+@media (min-width:1440px){
+  .workspace{grid-template-columns:300px minmax(0,1fr) 392px}
+}
+
+/* 가로 모드 소형 화면: 시트를 낮게 */
+@media (max-height:520px) and (max-width:1023px){
+  .inspector{max-height:46dvh}
+  .actionbar{height:60px}
+  .shutter{width:48px;height:48px}
+  .shutter-ring{width:30px;height:30px}
+}

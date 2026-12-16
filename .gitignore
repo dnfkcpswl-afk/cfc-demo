@@ -1,1 +1,6 @@
 _site/
+tests/out/
+tests/screens/
+tests/*.log
+*.pyc
+__pycache__/

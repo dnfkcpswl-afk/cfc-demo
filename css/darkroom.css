@@ -1,0 +1,117 @@
+/* layer: css — 암실(DARKROOM) 전용: 인화 카드·증거·보관함·필름 해설·계기·내보내기 */
+
+/* 인화 공정 캐러셀 */
+.print-rail{
+  display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;
+  scroll-snap-type:x proximity;
+  scrollbar-width:thin;
+}
+.print-card{
+  flex:0 0 auto;width:118px;
+  display:flex;flex-direction:column;gap:3px;
+  padding:6px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:var(--card2);
+  cursor:pointer;text-align:left;
+  scroll-snap-align:start;
+}
+.print-card:hover{border-color:var(--line2)}
+.print-card.is-active{border-color:var(--amber);box-shadow:0 0 0 1px rgba(232,180,92,.35) inset}
+.print-card.is-blocked{opacity:.35;cursor:not-allowed}
+.print-thumb{
+  position:relative;width:100%;aspect-ratio:4/3;border-radius:6px;overflow:hidden;
+  background:linear-gradient(180deg,var(--tone-paper,#ddd),var(--tone-shadow,#111));
+}
+.print-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:normal}
+.print-name{font-size:10.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.print-grade{font-family:var(--mono);font-size:8.5px;color:var(--dim)}
+
+/* 근거·매니페스트 */
+.evidence{display:flex;flex-direction:column;gap:8px}
+.evidence-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.grade-row{display:flex;gap:8px;font-family:var(--mono);font-size:10px;color:var(--muted)}
+.grade-row b{font-weight:600;color:var(--ink)}
+.grade-row .u{color:var(--amber)}
+.ops{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}
+.ops li{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--muted)}
+.op-name{font-family:var(--mono);font-size:9.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{
+  display:inline-grid;place-items:center;
+  min-width:17px;height:16px;padding:0 3px;
+  border-radius:4px;font-family:var(--mono);font-size:9px;font-weight:700;
+  border:1px solid var(--line2);color:var(--muted);
+}
+.badge.grade-A{color:#0b0b0d;background:var(--green);border-color:var(--green)}
+.badge.grade-B{color:#0b0b0d;background:var(--blue);border-color:var(--blue)}
+.badge.grade-C{color:#0b0b0d;background:var(--amber);border-color:var(--amber)}
+.badge.grade-U{color:#0b0b0d;background:var(--red);border-color:var(--red)}
+.u-paths{display:flex;flex-direction:column;gap:3px}
+.u-paths code{font-family:var(--mono);font-size:9.5px;color:var(--amber);background:rgba(232,180,92,.08);border:1px solid rgba(232,180,92,.22);border-radius:4px;padding:2px 5px;word-break:break-all}
+
+/* 필름 해설 */
+.film-meta{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.meta-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.meta-head strong{font-size:12px}
+.meta-head .mono{color:var(--dim);font-size:9.5px}
+.meta-text{font-size:11px;color:var(--muted);line-height:1.5}
+.meta-table{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chip-mini{font-family:var(--mono);font-size:9px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--card2)}
+
+/* 네거티브 보관함 */
+.vault{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+.vault-item{
+  flex:0 0 auto;width:66px;display:flex;flex-direction:column;gap:1px;
+  padding:3px;border-radius:8px;border:1px solid var(--line);background:var(--card2);
+  cursor:pointer;text-align:center;
+}
+.vault-item img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px;filter:grayscale(.15)}
+.vault-item.is-active{border-color:var(--amber)}
+.vault-meta{font-family:var(--mono);font-size:8px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 노출계 */
+.meter{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card2);margin-bottom:12px}
+.meter-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+.meter-label{font-size:12px;font-weight:650;color:var(--ink)}
+.meter-bar{
+  position:relative;height:6px;border-radius:3px;
+  background:linear-gradient(90deg, rgba(121,167,214,.5), rgba(125,195,156,.45) 50%, rgba(224,86,58,.5));
+  margin:6px 0 6px;
+}
+.meter-bar span{
+  position:absolute;top:50%;left:var(--meter-pos,50%);
+  width:3px;height:14px;border-radius:2px;background:var(--ink);
+  transform:translate(-50%,-50%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.6);
+}
+#meter-ev{font-size:9.5px;color:var(--dim);margin-bottom:8px}
+
+/* 심도 카드 */
+.dof-card{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card2);margin-bottom:10px}
+.dof-card h3{margin-bottom:6px}
+.dof-card dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.dof-card dl div{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--muted)}
+.dof-card dt{color:var(--dim)}
+.dof-card dd{margin:0;font-family:var(--mono);font-size:10px;color:var(--ink)}
+
+/* 내보내기 */
+.export-box{
+  border:1px solid var(--line2);border-radius:12px;padding:10px;
+  background:linear-gradient(180deg, rgba(232,180,92,.05), transparent);
+  display:flex;flex-direction:column;gap:6px;margin-top:10px;
+}
+.progress{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+.progress[hidden]{display:none}
+.progress-track{height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.progress-track span{display:block;height:100%;width:0;background:var(--amber);transition:width .15s linear}
+#export-label{font-size:9.5px;color:var(--dim)}
+
+/* DARKROOM 탭 강조 */
+.app[data-tab="darkroom"] .stage{background:#040406}
+.app[data-tab="darkroom"] .vp-badge{color:var(--amber)}
+
+/* 모바일: 인화 카드 조금 작게 */
+@media (max-width:1023px){
+  .print-card{width:104px}
+  .ops{grid-template-columns:1fr 1fr}
+}
